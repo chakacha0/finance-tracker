@@ -5,13 +5,16 @@ import {
   addTransaction,
   updateTransaction,
   deleteTransaction,
+  fetchCategories,
+  fetchAccounts,
+  fetchAccountsSummary,
 } from "../../api";
 import TransactionStats from "./TransactionStats";
 import UndoToast from "./UndoToast";
 import Notice from "./Notice";
 import useDebounce from "../../hooks/useDebounce";
 import TransactionForm from "./TransactionForm";
-import PiggyBank from "./PiggyBank";
+import { useMoney, formatMoney } from "../../lib/currency";
 
 export default function TransactionList() {
   const [items, setItems] = useState([]);
@@ -30,6 +33,9 @@ export default function TransactionList() {
   const [searching, setSearching] = useState(false);
   const firstLoadDone = useRef(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [categories, setCategories] = useState([]);
+  const [accounts, setAccounts] = useState([]);
+  const [totalBalance, setTotalBalance] = useState(undefined);
 
   const retry = () => {
     setError("");
@@ -66,6 +72,24 @@ export default function TransactionList() {
     load();
     return () => controller.abort();
   }, [debouncedSearch, reloadKey]);
+
+  useEffect(() => {
+    fetchCategories()
+      .then(setCategories)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchAccounts()
+      .then(setAccounts)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchAccountsSummary()
+      .then((s) => setTotalBalance(s.total))
+      .catch(() => {});
+  }, [items]); // пересчитывается при любом изменении списка операций
 
   const editing = items.find((t) => t.id === editingId) || null;
 
@@ -140,6 +164,8 @@ export default function TransactionList() {
     }
   };
 
+  const fmt = useMoney();
+
   const visible = items
     .filter((t) => filter === "all" || t.type === filter)
     .sort((a, b) => {
@@ -175,11 +201,13 @@ export default function TransactionList() {
 
   return (
     <div className="tx">
-      <TransactionStats items={items} />
+      <TransactionStats items={items} categories={categories} totalBalance={totalBalance}/>
 
       <div className="tx-layout">
         <TransactionForm
           editing={editing}
+          categories={categories}
+          accounts={accounts}
           onSubmit={handleSave}
           onCancel={() => setEditingId(null)}
         />
@@ -243,11 +271,13 @@ export default function TransactionList() {
                     <small>
                       {t.category || "Без категории"} ·{" "}
                       {new Date(t.date).toLocaleDateString("ru-RU")}
+                      {accounts.find((a) => a.id === t.accountId) &&
+                        ` · ${accounts.find((a) => a.id === t.accountId).name}`}
                     </small>
                   </div>
                   <div className={`tx-sum ${t.type}`}>
                     {t.type === "income" ? "+" : "−"}
-                    {t.amount.toFixed(2)} BYN
+                    {formatMoney(t.amount, t.currency || user.baseCurrency)}
                   </div>
                   <button
                     className="tx-icon"

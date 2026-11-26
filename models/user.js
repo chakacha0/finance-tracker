@@ -15,6 +15,16 @@ module.exports = (sequelize, DataTypes) => {
       email: DataTypes.STRING,
       passwordHash: DataTypes.STRING,
       refreshToken: DataTypes.STRING,
+      baseCurrency: {
+        type: DataTypes.STRING(3),
+        allowNull: false,
+        defaultValue: "BYN", // основная валюта пользователя
+      },
+      role: {
+        type: DataTypes.STRING(10),
+        allowNull: false,
+        defaultValue: "user", // "user" или "admin"
+      },
     },
     {
       sequelize,

@@ -7,6 +7,14 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "userId",
         as: "user",
       });
+      Transaction.belongsTo(models.Account, {
+        foreignKey: "accountId",
+        as: "account",
+      });
+      Transaction.belongsTo(models.Category, {
+        foreignKey: "categoryId",
+        as: "categoryRef",
+      });
     }
   }
   Transaction.init(
@@ -19,7 +27,19 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.ENUM("income", "expense"),
         allowNull: false,
       },
-      category: DataTypes.STRING,
+      category: DataTypes.STRING, // текстовое название (пока остаётся для совместимости)
+      categoryId: {
+        type: DataTypes.INTEGER,
+        allowNull: true, // null = «Без категории»
+      },
+      accountId: {
+        type: DataTypes.INTEGER,
+        allowNull: true, // счёт, с которого оплачено / на который пришло
+      },
+      currency: {
+        type: DataTypes.STRING(3),
+        allowNull: true, // валюта операции = валюта её счёта
+      },
       description: DataTypes.STRING,
       date: {
         type: DataTypes.DATEONLY,

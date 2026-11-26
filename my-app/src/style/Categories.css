@@ -1,0 +1,278 @@
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Onest:wght@400;500;600&display=swap");
+
+/* цвета, шрифт и фон задаёт каркас (Layout.css), здесь только страница */
+.cat-page {
+  padding: 24px clamp(20px, 4vw, 56px) 48px;
+}
+
+.cat-title {
+  margin: 0 0 16px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: 44px;
+  color: var(--violet-dark);
+}
+.cat-muted {
+  color: var(--muted);
+  padding: 12px 0;
+}
+.cat-error {
+  margin: 0 0 14px;
+  padding: 10px 16px;
+  background: var(--pink);
+  color: var(--violet-dark);
+  border-radius: 16px;
+  font-weight: 500;
+}
+
+/* вкладки Расходы / Доходы */
+.cat-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  margin-bottom: 18px;
+  background: var(--card);
+  border-radius: 999px;
+}
+.cat-tabs button {
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.cat-tabs button:hover {
+  color: var(--violet-dark);
+}
+.cat-tabs button.active {
+  background: var(--violet);
+  color: #fff;
+}
+
+/* форма новой категории: тёмная панель, как «Новая операция» */
+.cat-add {
+  margin-bottom: 20px;
+  padding: 20px 24px;
+  background: var(--violet-dark);
+  border-radius: 28px;
+  color: #fff;
+}
+.cat-add h2 {
+  margin: 0 0 12px;
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+}
+.cat-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cat-add-row input {
+  flex: 1 1 220px;
+}
+.cat-add input,
+.cat-edit input,
+.cat-sub-add input {
+  min-width: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+.cat-add input::placeholder,
+.cat-edit input::placeholder,
+.cat-sub-add input::placeholder {
+  color: var(--muted);
+}
+.cat-add input:focus,
+.cat-edit input:focus,
+.cat-sub-add input:focus {
+  box-shadow: 0 0 0 3px var(--lilac);
+}
+.cat-add button[type="submit"] {
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--violet-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cat-add button[type="submit"]:hover:not(:disabled) {
+  background: #d3ec82;
+}
+.cat-add button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* пустое состояние */
+.cat-empty {
+  padding: 28px;
+  background: var(--card);
+  border-radius: 24px;
+  text-align: center;
+  color: var(--muted);
+}
+.cat-empty p {
+  margin: 0 0 14px;
+}
+.cat-empty button {
+  padding: 11px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--violet);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cat-empty button:hover:not(:disabled) {
+  background: var(--violet-dark);
+}
+
+/* карточки категорий */
+.cat-list {
+  display: grid;
+  gap: 12px;
+}
+.cat-card {
+  padding: 18px 24px;
+  background: var(--card);
+  border-radius: 24px;
+}
+.cat-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.cat-name {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--violet-dark);
+}
+.cat-chip {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.cat-chip-budget {
+  background: var(--lime);
+  color: var(--violet-dark);
+  font-weight: 600;
+}
+
+.cat-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cat-confirm-text {
+  font-size: 14px;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.cat-actions button,
+.cat-edit button,
+.cat-sub-add button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cat-btn-ghost {
+  background: #fff;
+  color: var(--violet);
+}
+.cat-btn-ghost:hover {
+  background: var(--lilac);
+}
+.cat-btn-main {
+  background: var(--violet);
+  color: #fff;
+}
+.cat-btn-main:hover:not(:disabled) {
+  background: var(--violet-dark);
+}
+.cat-btn-main:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cat-btn-danger {
+  background: var(--pink);
+  color: var(--violet-dark);
+}
+.cat-btn-danger:hover {
+  background: #eea0b5;
+}
+
+.cat-edit,
+.cat-sub-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cat-edit input,
+.cat-sub-add input {
+  flex: 1 1 200px;
+  border: 1px solid var(--lilac);
+}
+
+/* подкатегории */
+.cat-subs {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0 0 0 16px;
+  border-left: 3px solid var(--lilac);
+  display: grid;
+  gap: 6px;
+}
+.cat-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #fff;
+  border-radius: 14px;
+}
+
+@media (max-width: 800px) {
+  .cat-page {
+    padding: 16px 16px 32px;
+  }
+  .cat-title {
+    font-size: 32px;
+  }
+  .cat-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* форма не растягивается на всю ширину экрана */
+.cat-add {
+  max-width: 900px;
+}

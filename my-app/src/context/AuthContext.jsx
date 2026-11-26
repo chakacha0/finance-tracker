@@ -7,6 +7,7 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  updateProfile,
 } from "../api";
 
 const AuthContext = createContext(null);
@@ -64,6 +65,12 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
+  // смена основной валюты
+  const changeCurrency = async (baseCurrency) => {
+    const profile = await updateProfile({ baseCurrency });
+    setUser(profile);
+  };
+
   const removeAccount = async () => {
     await deleteProfile();
     setUser(null);
@@ -71,7 +78,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, removeAccount }}
+      value={{ user, loading, login, register, logout, removeAccount, changeCurrency }}
     >
       {children}
     </AuthContext.Provider>

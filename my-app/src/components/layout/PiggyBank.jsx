@@ -2,9 +2,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import "../../style/PiggyBank.css";
 import { useAuth } from "../../context/AuthContext";
-import { getAccessToken, refreshTokens } from "../../api";
+import { fetchAccounts, getAccessToken, refreshTokens } from "../../api";
+import { CURRENCIES, currencySymbol, useCurrency } from "../../lib/currency";
 
-const SOCKET_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ??
+  (import.meta.env.PROD ? undefined : "http://localhost:3000");
 
 // Пользователь берётся из авторизации, имя в копилке = часть email до @
 export default function PiggyBank() {
@@ -14,6 +17,10 @@ export default function PiggyBank() {
 }
 
 function PiggyRoom({ userName }) {
+  const baseCurrency = useCurrency();
+  const [accounts, setAccounts] = useState([]);
+  const [newCurrency, setNewCurrency] = useState(baseCurrency);
+  const [accountId, setAccountId] = useState("");
   const socketRef = useRef(null);
   const [connected, setConnected] = useState(false);
   const [list, setList] = useState([]);
@@ -24,6 +31,13 @@ function PiggyRoom({ userName }) {
   const [amount, setAmount] = useState("");
   const [newName, setNewName] = useState("");
   const [newGoal, setNewGoal] = useState("");
+
+  // счета пользователя нужны, чтобы выбирать, с какого вносить взнос
+  useEffect(() => {
+    fetchAccounts()
+      .then(setAccounts)
+      .catch(() => {});
+  }, []);
   const [joinCode, setJoinCode] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
@@ -98,7 +112,7 @@ function PiggyRoom({ userName }) {
     setError("");
     socketRef.current.emit(
       "piggybank:create",
-      { name: newName, goal: newGoal },
+      { name: newName, goal: newGoal, currency: newCurrency },
       (res) => {
         if (!res.ok) return setError(res.error);
         setNewName("");
@@ -149,11 +163,31 @@ function PiggyRoom({ userName }) {
   const deposit = (e) => {
     e.preventDefault();
     setError("");
-    socketRef.current.emit("deposit", { amount: Number(amount) }, (res) => {
-      if (!res.ok) return setError(res.error);
-      setAmount("");
-    });
+    socketRef.current.emit(
+      "deposit",
+      {
+        amount: Number(amount),
+        accountId: Number(depositAccountId) || undefined,
+      },
+      (res) => {
+        if (!res.ok) return setError(res.error);
+        setAmount("");
+        fetchAccounts()
+          .then(setAccounts)
+          .catch(() => {}); // обновляем остатки на счетах
+      },
+    );
   };
+
+  // взнос можно сделать только со счёта в валюте копилки
+  const roomAccounts = room
+    ? accounts.filter((a) => a.currency === room.currency)
+    : [];
+  const depositAccountId =
+    roomAccounts.find((a) => String(a.id) === accountId)?.id ??
+    roomAccounts[0]?.id ??
+    "";
+  const sym = currencySymbol(room?.currency || baseCurrency);
 
   const percent = room ? Math.min(100, (room.current / room.goal) * 100) : 0;
 
@@ -178,10 +212,22 @@ function PiggyRoom({ userName }) {
             <input
               type="number"
               min="1"
-              placeholder="Цель, ₽"
+              placeholder={`Цель, ${currencySymbol(newCurrency)}`}
               value={newGoal}
               onChange={(e) => setNewGoal(e.target.value)}
             />
+            <select
+              className="pb-select"
+              value={newCurrency}
+              onChange={(e) => setNewCurrency(e.target.value)}
+              aria-label="Валюта копилки"
+            >
+              {CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code}
+                </option>
+              ))}
+            </select>
             <button type="submit">Создать</button>
           </form>
 
@@ -216,11 +262,15 @@ function PiggyRoom({ userName }) {
                     <div className="pb-card-name">{p.name}</div>
                     <div className="pb-card-row">
                       <span>Цель</span>
-                      <b>{p.goal} ₽</b>
+                      <b>
+                        {p.goal} {currencySymbol(p.currency)}
+                      </b>
                     </div>
                     <div className="pb-card-row">
                       <span>Накоплено</span>
-                      <b>{p.current} ₽</b>
+                      <b>
+                        {p.current} {currencySymbol(p.currency)}
+                      </b>
                     </div>
                     <div className="pb-card-pct">{pct.toFixed(0)}%</div>
                   </li>
@@ -247,20 +297,40 @@ function PiggyRoom({ userName }) {
             <Pig percent={percent} />
             <div className="pb-info">
               <div className="pb-sum">
-                {room.current} <small>/ {room.goal} ₽</small>
+                {room.current}{" "}
+                <small>
+                  / {room.goal} {sym}
+                </small>
               </div>
               <div className="pb-percent">{percent.toFixed(0)}%</div>
 
-              <form className="pb-form" onSubmit={deposit}>
+              <form className="pb-form pb-deposit" onSubmit={deposit}>
+                <select
+                  className="pb-select"
+                  value={depositAccountId}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  aria-label="Счёт списания"
+                >
+                  {roomAccounts.length === 0 && (
+                    <option value="">Нет счёта в {room.currency}</option>
+                  )}
+                  {roomAccounts.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.balance} {currencySymbol(a.currency)})
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="number"
                   min="1"
                   step="0.01"
-                  placeholder="Сумма, ₽"
+                  placeholder={`Сумма, ${sym}`}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                 />
-                <button type="submit">Внести</button>
+                <button type="submit" disabled={roomAccounts.length === 0}>
+                  Внести
+                </button>
               </form>
 
               <div className="pb-online">
@@ -275,7 +345,7 @@ function PiggyRoom({ userName }) {
               <ul className="pb-history">
                 {[...history].reverse().map((t) => (
                   <li key={t.id}>
-                    <b>{t.userName}</b> +{t.amount} ₽
+                    <b>{t.userName}</b> +{t.amount} {sym}
                     <small>{new Date(t.createdAt).toLocaleTimeString()}</small>
                   </li>
                 ))}

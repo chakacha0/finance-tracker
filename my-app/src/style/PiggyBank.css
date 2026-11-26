@@ -400,3 +400,32 @@
   text-align: center;
   color: var(--muted);
 }
+
+/* формы не растягиваются на всю ширину экрана */
+.pb > .pb-form {
+  max-width: 720px;
+}
+.pb-info .pb-form {
+  max-width: 620px;
+}
+
+/* выбор валюты и счёта */
+.pb-select {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  min-width: 0;
+}
+.pb-select:focus {
+  box-shadow: 0 0 0 3px var(--lilac);
+}
+.pb-info .pb-deposit {
+  flex-wrap: wrap;
+}
+.pb-info .pb-deposit .pb-select {
+  flex: 1 1 100%;
+}

@@ -1,10 +1,8 @@
 import "../../style/TransactionStats.css";
+import "../../style/TransactionBudgets.css";
 
-const fmt = (n) =>
-  n.toLocaleString("ru-RU", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }) + " BYN";
+import { amountInBase, currencySymbol, useCurrency, useMoney } from "../../lib/currency";
+
 const COLORS = [
   "#c3e063",
   "#6d3fc0",
@@ -14,14 +12,23 @@ const COLORS = [
   "#d9c9f5",
 ];
 
-// Кольцевая диаграмма: расходы по категориям (чистый SVG, без библиотек)
-function ExpenseDonut({ items }) {
+// Основная категория операции: для подкатегории — её родитель
+const topCategory = (t, byId) => {
+  const c = t.categoryId ? byId[t.categoryId] : null;
+  if (!c) return null;
+  return c.parentId ? byId[c.parentId] || c : c;
+};
+
+// Кольцевая диаграмма: расходы по основным категориям (чистый SVG, без библиотек)
+function ExpenseDonut({ items, byId }) {
+  const cur = useCurrency();
   const byCat = {};
   items
     .filter((t) => t.type === "expense")
-    .forEach(
-      (t) => (byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount)),
-    );
+    .forEach((t) => {
+      const name = topCategory(t, byId)?.name || t.category || "Без категории";
+      byCat[name] = (byCat[name] || 0) + Number(t.amount);
+    });
 
   const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
   const top = sorted.slice(0, 5);
@@ -62,7 +69,7 @@ function ExpenseDonut({ items }) {
           всего
         </text>
         <text x="50" y="60" textAnchor="middle" className="donut-total">
-          {Math.round(total)} BYN
+          {Math.round(total)} {currencySymbol(cur)}
         </text>
       </svg>
 
@@ -81,6 +88,7 @@ function ExpenseDonut({ items }) {
 
 // Столбцы: доходы и расходы за последние 6 месяцев
 function MonthlyBars({ items }) {
+  const fmt = useMoney();
   const now = new Date();
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
@@ -132,15 +140,81 @@ function MonthlyBars({ items }) {
   );
 }
 
-// Принимает массив операций и сам считает статистику — ничего не знает про список.
-export default function TransactionStats({ items }) {
-  const income = items
+// Бюджеты на текущий месяц: только основные категории расходов, где бюджет задан.
+// Потрачено = расходы самой категории + всех её подкатегорий.
+function Budgets({ items, categories, byId }) {
+  const fmt = useMoney();
+  const budgeted = categories.filter(
+    (c) => c.type === "expense" && !c.parentId && c.budget,
+  );
+  if (budgeted.length === 0) return null;
+
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const spentBy = {};
+  items
+    .filter((t) => t.type === "expense" && t.date.startsWith(monthKey))
+    .forEach((t) => {
+      const top = topCategory(t, byId);
+      if (top) spentBy[top.id] = (spentBy[top.id] || 0) + Number(t.amount);
+    });
+
+  return (
+    <div className="stats-card chart budgets">
+      <h3>Бюджеты на месяц</h3>
+      {budgeted.map((c) => {
+        const spent = spentBy[c.id] || 0;
+        const ratio = spent / c.budget;
+        const state = ratio > 1 ? "over" : ratio >= 0.8 ? "warn" : "";
+        return (
+          <div className={`budget-row ${state}`} key={c.id}>
+            <div className="budget-top">
+              <b>{c.name}</b>
+              <span>
+                {fmt(spent)} из {fmt(c.budget)}
+              </span>
+            </div>
+            <div className="budget-bar">
+              <i style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+            </div>
+            {state === "over" && (
+              <p className="budget-note">
+                Превышен на {fmt(spent - c.budget)}
+              </p>
+            )}
+            {state === "warn" && (
+              <p className="budget-note">
+                Осталось {fmt(c.budget - spent)}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Принимает операции и категории и сам считает статистику — ничего не знает про список.
+// Все суммы переводятся в основную валюту пользователя (baseAmount с сервера).
+// totalBalance — общий баланс по счетам в основной валюте (если не передан, считается по операциям).
+export default function TransactionStats({ items, categories = [], totalBalance }) {
+  const fmt = useMoney();
+  const base = useCurrency();
+  const byId = Object.fromEntries(categories.map((c) => [c.id, c]));
+
+  // операции, у которых известна сумма в основной валюте; в amount лежит уже пересчитанная сумма
+  const converted = items
+    .map((t) => ({ ...t, amount: amountInBase(t, base) }))
+    .filter((t) => t.amount !== null);
+  const missing = items.length - converted.length;
+
+  const income = converted
     .filter((t) => t.type === "income")
-    .reduce((s, t) => s + Number(t.amount), 0);
-  const expense = items
+    .reduce((s, t) => s + t.amount, 0);
+  const expense = converted
     .filter((t) => t.type === "expense")
-    .reduce((s, t) => s + Number(t.amount), 0);
-  const balance = income - expense;
+    .reduce((s, t) => s + t.amount, 0);
+  const balance = totalBalance ?? income - expense;
 
   return (
     <section className="stats">
@@ -163,12 +237,20 @@ export default function TransactionStats({ items }) {
 
       <div className="stats-card chart">
         <h3>Расходы по категориям</h3>
-        <ExpenseDonut items={items} />
+        <ExpenseDonut items={converted} byId={byId} />
       </div>
       <div className="stats-card chart">
         <h3>Последние 6 месяцев</h3>
-        <MonthlyBars items={items} />
+        <MonthlyBars items={converted} />
       </div>
+
+      <Budgets items={converted} categories={categories} byId={byId} />
+
+      {missing > 0 && (
+        <p className="stats-warning">
+          Для {missing} операций не удалось получить курс валюты, они не учтены в итогах.
+        </p>
+      )}
     </section>
   );
 }

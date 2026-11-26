@@ -32,11 +32,7 @@
   gap: 28px;
   padding: 32px 16px;
 }
-.auth-brand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
+.auth-brand { display: flex; align-items: center; gap: 16px; }
 .auth-coin {
   width: 64px;
   height: 64px;
@@ -93,12 +89,8 @@
   font-size: 15px;
   outline: none;
 }
-.auth-card input::placeholder {
-  color: var(--muted);
-}
-.auth-card input:focus {
-  box-shadow: 0 0 0 3px var(--lilac);
-}
+.auth-card input::placeholder { color: var(--muted); }
+.auth-card input:focus { box-shadow: 0 0 0 3px var(--lilac); }
 
 .auth-card button[type="submit"] {
   margin-top: 6px;
@@ -112,28 +104,12 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.auth-card button[type="submit"]:hover:not(:disabled) {
-  background: #d3ec82;
-}
-.auth-card button[type="submit"]:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
+.auth-card button[type="submit"]:hover:not(:disabled) { background: #d3ec82; }
+.auth-card button[type="submit"]:disabled { opacity: 0.6; cursor: default; }
 
-.auth-switch {
-  margin: 4px 0 0;
-  text-align: center;
-  color: var(--lilac);
-  font-size: 14px;
-}
-.auth-switch a {
-  color: var(--lime);
-  font-weight: 600;
-  text-decoration: none;
-}
-.auth-switch a:hover {
-  text-decoration: underline;
-}
+.auth-switch { margin: 4px 0 0; text-align: center; color: var(--lilac); font-size: 14px; }
+.auth-switch a { color: var(--lime); font-weight: 600; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
 
 .auth-error {
   background: var(--pink);
@@ -143,11 +119,7 @@
   font-size: 14px;
   font-weight: 500;
 }
-.auth-error ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  font-weight: 400;
-}
+.auth-error ul { margin: 6px 0 0; padding-left: 18px; font-weight: 400; }
 
 .auth-loading {
   min-height: 100vh;
@@ -159,9 +131,7 @@
 
 /* ---------- личный кабинет ---------- */
 .profile-page {
-  min-height: 100vh;
-  background: var(--bg);
-  padding: 24px 15% 48px;
+  padding: 24px clamp(20px, 4vw, 56px) 48px;
 }
 .profile-back {
   display: inline-block;
@@ -170,9 +140,7 @@
   font-weight: 600;
   text-decoration: none;
 }
-.profile-back:hover {
-  text-decoration: underline;
-}
+.profile-back:hover { text-decoration: underline; }
 .profile-title {
   margin: 0 0 24px;
   font-family: "Bricolage Grotesque", sans-serif;
@@ -180,11 +148,7 @@
   font-size: 44px;
   color: var(--violet-dark);
 }
-.profile-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
+.profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .profile-card {
   background: var(--card);
   border-radius: 28px;
@@ -210,24 +174,10 @@
   font-size: 32px;
   margin-bottom: 20px;
 }
-.profile-label {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 14px;
-}
-.profile-value {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--violet-dark);
-  word-break: break-all;
-}
+.profile-label { font-size: 13px; color: var(--muted); margin-top: 14px; }
+.profile-value { font-size: 18px; font-weight: 600; color: var(--violet-dark); word-break: break-all; }
 
-.profile-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  align-self: start;
-}
+.profile-actions { display: flex; flex-direction: column; gap: 12px; align-self: start; }
 .profile-actions button {
   padding: 13px 20px;
   border: 0;
@@ -237,53 +187,21 @@
   cursor: pointer;
   transition: background 0.15s;
 }
-.btn-violet {
-  background: var(--violet);
-  color: #fff;
-}
-.btn-violet:hover {
-  background: var(--violet-dark);
-}
-.btn-danger {
-  background: var(--pink);
-  color: var(--violet-dark);
-}
-.btn-danger:hover:not(:disabled) {
-  background: #eea0b5;
-}
-.btn-ghost {
-  background: #fff;
-  color: var(--violet);
-}
-.btn-ghost:hover:not(:disabled) {
-  background: var(--lilac);
-}
-.profile-actions button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.profile-confirm p {
-  margin: 0 0 10px;
-  color: var(--muted);
-}
-.profile-confirm-row {
-  display: flex;
-  gap: 8px;
-}
-.profile-confirm-row button {
-  flex: 1;
-}
+.btn-violet { background: var(--violet); color: #fff; }
+.btn-violet:hover { background: var(--violet-dark); }
+.btn-danger { background: var(--pink); color: var(--violet-dark); }
+.btn-danger:hover:not(:disabled) { background: #eea0b5; }
+.btn-ghost { background: #fff; color: var(--violet); }
+.btn-ghost:hover:not(:disabled) { background: var(--lilac); }
+.profile-actions button:disabled { opacity: 0.6; cursor: default; }
+.profile-confirm p { margin: 0 0 10px; color: var(--muted); }
+.profile-confirm-row { display: flex; gap: 8px; }
+.profile-confirm-row button { flex: 1; }
 
 @media (max-width: 800px) {
-  .profile-page {
-    padding: 24px 16px 32px;
-  }
-  .profile-grid {
-    grid-template-columns: 1fr;
-  }
-  .auth-brand-title {
-    font-size: 32px;
-  }
+  .profile-page { padding: 24px 16px 32px; }
+  .profile-grid { grid-template-columns: 1fr; }
+  .auth-brand-title { font-size: 32px; }
 }
 
 /* ---------- вкладки личного кабинета ---------- */
@@ -305,17 +223,10 @@
   font: inherit;
   font-weight: 500;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
-.profile-tabs button:hover {
-  color: var(--violet-dark);
-}
-.profile-tabs button.active {
-  background: var(--violet);
-  color: #fff;
-}
+.profile-tabs button:hover { color: var(--violet-dark); }
+.profile-tabs button.active { background: var(--violet); color: #fff; }
 
 /* заглушка вкладки «Кредиты» */
 .profile-stub {
@@ -332,9 +243,7 @@
   font-size: 24px;
   color: var(--violet-dark);
 }
-.profile-stub p {
-  margin: 0;
-}
+.profile-stub p { margin: 0; }
 
 /* копилки внутри кабинета: убираем собственный фон, отступы и высоту страницы */
 .profile-page .pb {
@@ -342,17 +251,9 @@
   padding: 0;
   background: transparent;
 }
-.profile-page .pb h2 {
-  font-size: 32px;
-}
+.profile-page .pb h2 { font-size: 32px; }
 
 @media (max-width: 800px) {
-  .profile-tabs {
-    display: flex;
-    border-radius: 24px;
-  }
-  .profile-tabs button {
-    flex: 1 1 auto;
-    padding: 10px 14px;
-  }
+  .profile-tabs { display: flex; border-radius: 24px; }
+  .profile-tabs button { flex: 1 1 auto; padding: 10px 14px; }
 }
