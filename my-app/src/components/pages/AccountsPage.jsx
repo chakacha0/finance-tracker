@@ -1,4 +1,4 @@
-
+﻿
 
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -9,7 +9,8 @@ import {
   fetchAccountsSummary,
   updateAccount,
 } from "../../api";
-import { CURRENCIES, formatMoney, useCurrency } from "../../lib/currency";
+import { formatMoney, useCurrency } from "../../lib/currency";
+import CurrencySelect from "../layout/CurrencySelect";
 import TransferPanel from "../layout/TransferPanel";
 import "../../style/Accounts.css";
 
@@ -17,8 +18,10 @@ import "../../style/Accounts.css";
 export const ACCOUNT_TYPES = {
   cash: "Наличные",
   card: "Карты",
-  savings: "Накопительные",
+  credit: "Кредитные карты",
 };
+
+const accountTypeLabel = (type) => type === "credit" ? "Кредитная карта" : ACCOUNT_TYPES[type];
 
 const emptyForm = (currency) => ({
   name: "",
@@ -54,7 +57,8 @@ export default function AccountsPage() {
     load();
   }, [load]);
 
-  const set = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const set = (e) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -117,23 +121,21 @@ export default function AccountsPage() {
             <label>
               Тип
               <select name="type" value={form.type} onChange={set}>
-                {Object.entries(ACCOUNT_TYPES).map(([v, l]) => (
-                  <option key={v} value={v}>{l}</option>
+                {Object.keys(ACCOUNT_TYPES).map((type) => (
+                  <option key={type} value={type}>{accountTypeLabel(type)}</option>
                 ))}
               </select>
+              {form.type === "credit" && <span className="acc-type-hint">Можно уходить в минус</span>}
             </label>
-            <label>
-              Валюта
-              <select name="currency" value={form.currency} onChange={set}>
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.code}</option>
-                ))}
-              </select>
-            </label>
+            <div className="acc-currency-field">
+              <span>Валюта</span>
+              <CurrencySelect value={form.currency} disabled={busy}
+                onChange={(currency) => setForm((current) => ({ ...current, currency }))} />
+            </div>
           </div>
           <label>
             Стартовый остаток
-            <input name="initialBalance" type="number" step="0.01" placeholder="0.00" value={form.initialBalance} onChange={set} />
+            <input name="initialBalance" type="number" step="0.01" min={form.type === "credit" ? undefined : 0} placeholder="0.00" value={form.initialBalance} onChange={set} />
           </label>
           <div className="acc-row">
             <button type="submit" className="acc-btn lime" disabled={busy}>
@@ -199,7 +201,17 @@ function AccountCard({ account, baseInfo, baseCurrency, onSave, onAdjust, onDele
   const [initial, setInitial] = useState(account.initialBalance);
   const [target, setTarget] = useState("");
 
+  const creditBlocked = account.type !== "credit" && account.balance < 0;
+  const legacyInitial = account.type !== "credit" && Number(initial) === Number(account.initialBalance);
+  const minInitial = type === "credit" || legacyInitial ? undefined : 0;
   const close = () => setMode("view");
+
+  const edit = () => {
+    setName(account.name);
+    setType(account.type);
+    setInitial(account.initialBalance);
+    setMode("edit");
+  };
 
   return (
     <article className={`acc-card ${account.type}`}>
@@ -213,14 +225,21 @@ function AccountCard({ account, baseInfo, baseCurrency, onSave, onAdjust, onDele
           }}
         >
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-          <select value={type} onChange={(e) => setType(e.target.value)}>
-            {Object.entries(ACCOUNT_TYPES).map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
-            ))}
-          </select>
+          <label>
+            Тип
+            <select value={type} onChange={(e) => setType(e.target.value)}>
+              {Object.keys(ACCOUNT_TYPES).map((option) => (
+                <option key={option} value={option} disabled={option === "credit" && creditBlocked}>
+                  {accountTypeLabel(option)}
+                </option>
+              ))}
+            </select>
+            {type === "credit" && <span className="acc-type-hint">Можно уходить в минус</span>}
+            {creditBlocked && <span className="acc-type-hint">Кредитная карта доступна при балансе от нуля.</span>}
+          </label>
           <label>
             Стартовый остаток
-            <input type="number" step="0.01" value={initial} onChange={(e) => setInitial(e.target.value)} />
+            <input type="number" step="0.01" min={minInitial} value={initial} onChange={(e) => setInitial(e.target.value)} />
           </label>
           <div className="acc-row">
             <button className="acc-btn lime" type="submit">Сохранить</button>
@@ -229,8 +248,9 @@ function AccountCard({ account, baseInfo, baseCurrency, onSave, onAdjust, onDele
         </form>
       ) : (
         <>
-          <div className="acc-kind">{ACCOUNT_TYPES[account.type]} · {account.currency}</div>
+          <div className="acc-kind">{accountTypeLabel(account.type)} · {account.currency}</div>
           <h3 className="acc-name">{account.name}</h3>
+          {account.type === "credit" && <div className="acc-kind">Можно уходить в минус</div>}
           <div className={`acc-balance ${account.balance < 0 ? "neg" : ""}`}>
             {formatMoney(account.balance, account.currency)}
           </div>
@@ -273,7 +293,7 @@ function AccountCard({ account, baseInfo, baseCurrency, onSave, onAdjust, onDele
           {mode === "view" && (
             <div className="acc-actions">
               <button onClick={() => setMode("adjust")}>Скорректировать</button>
-              <button onClick={() => setMode("edit")}>Изменить</button>
+              <button onClick={edit}>Изменить</button>
               <button className="del" onClick={() => setMode("delete")}>Удалить</button>
             </div>
           )}

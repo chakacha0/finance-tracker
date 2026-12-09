@@ -49,6 +49,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.INTEGER,
         allowNull: true, // null только у старых записей, созданных до авторизации
       },
+      source: {
+        type: DataTypes.STRING(16),
+        allowNull: false,
+        defaultValue: "manual",
+      },
     },
     {
       sequelize,

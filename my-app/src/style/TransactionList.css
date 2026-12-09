@@ -1,25 +1,12 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Onest:wght@400;500;600&display=swap");
 
 .tx {
-  --bg: #e6daf7; /* сиреневый фон */
-  --card: #f5eefd;
-  --violet: #6d3fc0;
-  --violet-dark: #3a1d73;
-  --lilac: #cdb6f2;
-  --lime: #c3e063;
-  --text: #2a1650;
-  --muted: #7d68a8;
-
-  width: 100%;
-  min-height: 100vh;
+  container-type: inline-size;
   box-sizing: border-box;
-  padding: 32px clamp(16px, 3vw, 48px);
   background: var(--bg);
   color: var(--text);
   font-family: "Onest", system-ui, sans-serif;
   font-size: 15px;
-  padding-left: 10%;
-  padding-right: 10%;
 }
 .tx *,
 .tx *::before,
@@ -44,17 +31,16 @@
   font-weight: 800;
   font-size: clamp(32px, 5vw, 56px);
   letter-spacing: -0.03em;
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 .tx-head span {
   color: var(--muted);
 }
 
-/* на весь экран: форма слева, список занимает всё остальное */
 .tx-layout {
   display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 24px;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
 }
 
@@ -62,7 +48,7 @@
 
 .tx .tx-bar select {
   width: auto;
-  min-width: 200px;
+  max-width: 100%;
 }
 .tx-bar {
   display: flex;
@@ -71,13 +57,10 @@
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
-.tx-bar select {
-  width: auto;
-  min-width: 200px;
-}
 
 .tx-tabs {
   display: inline-flex;
+  flex-wrap: wrap;
   background: var(--card);
   padding: 4px;
   border-radius: 999px;
@@ -106,21 +89,23 @@
 }
 .tx-list li {
   display: grid;
-  grid-template-columns: 48px 1fr auto auto auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 12px;
   background: var(--card);
   border: 2px solid transparent;
   border-radius: 22px;
 }
 .tx-list li.editing {
-  border-color: var(--violet);
+  border-color: var(--link);
 }
+.tx-list .tx-readonly { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.tx-readonly .tx-info b { white-space: normal; overflow-wrap: anywhere; }
 
 .tx-dot {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 16px;
   display: grid;
   place-items: center;
@@ -130,11 +115,11 @@
 }
 .tx-dot.income {
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
 }
 .tx-dot.expense {
   background: var(--lilac);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
 }
 
 .tx-info {
@@ -150,6 +135,7 @@
 }
 .tx-info small {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .tx-sum {
@@ -159,10 +145,10 @@
   white-space: nowrap;
 }
 .tx-sum.income {
-  color: #5d7a14;
+  color: var(--positive, #5d7a14);
 }
 .tx-sum.expense {
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 
 .tx-icon {
@@ -177,7 +163,7 @@
 }
 .tx-icon:hover {
   background: var(--lilac);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
 }
 .tx-icon.del:hover {
   background: #ffd0dc;
@@ -202,16 +188,28 @@
   width: auto;
 }
 
-@media (max-width: 860px) {
+@container (max-width: 820px) {
   .tx-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+@container (max-width: 460px) {
+  .tx-tabs button { padding-inline: 12px; }
+  .tx-empty { padding: 28px 16px; }
   .tx-list li {
-    grid-template-columns: 44px 1fr auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto auto;
+    grid-template-areas: "dot info info info" ". sum edit remove";
+    gap: 4px 8px;
   }
-  .tx-icon {
-    grid-row: 2;
+  .tx-list .tx-readonly {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-areas: "dot info" ". sum";
   }
+  .tx-dot { grid-area: dot; }
+  .tx-info { grid-area: info; }
+  .tx-sum { grid-area: sum; white-space: normal; overflow-wrap: anywhere; }
+  .tx-icon { grid-area: edit; }
+  .tx-icon.del { grid-area: remove; }
 }
 
 
@@ -230,9 +228,10 @@
   font-size: 18px;
 }
 .tx-state-error {
-  color: #a3153f;
+  color: var(--negative, #a3153f);
   font-weight: 600;
-  max-width: 420px;
+  max-width: min(100%, 420px);
+  overflow-wrap: anywhere;
 }
 
 .tx-spinner {
@@ -240,7 +239,7 @@
   height: 48px;
   border-radius: 50%;
   border: 5px solid var(--lilac);
-  border-top-color: var(--violet);
+  border-top-color: var(--link);
   animation: tx-spin 0.8s linear infinite;
 }
 @keyframes tx-spin {

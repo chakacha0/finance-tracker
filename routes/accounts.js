@@ -1,50 +1,25 @@
 const express = require("express");
-const { fn, col, Op } = require("sequelize");
+const { Op } = require("sequelize");
+const { movements, checkOverdraft, addDelta } = require("../utils/overdraft");
 const models = require("../models");
-const { Account, Transaction, Transfer } = models;
+const { Account, Transaction, Transfer, Deposit, DepositOperation, sequelize } = models;
 const authMiddleware = require("../middleware/auth");
 const { getDefaultAccount } = require("../utils/defaultAccount");
 const { CURRENCIES } = require("../utils/currencies");
 const rateService = require("../utils/rateService");
+const { settleDeposits } = require("../utils/deposits");
 
 const router = express.Router();
 router.use(authMiddleware);
 
-const TYPES = ["cash", "card", "savings"];
+const TYPES = ["cash", "card", "credit"];
+const NEGATIVE_INITIAL_ERROR = "Отрицательный стартовый остаток доступен только для кредитной карты.";
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const today = () => new Date().toISOString().slice(0, 10);
 
 // Баланс счёта = стартовый остаток + доходы − расходы по этому счёту
-async function balances(userId) {
-  const rows = await Transaction.findAll({
-    where: { userId },
-    attributes: ["accountId", "type", [fn("SUM", col("amount")), "total"]],
-    group: ["accountId", "type"],
-    raw: true,
-  });
-  const map = {};
-  for (const r of rows) {
-    const sign = r.type === "income" ? 1 : -1;
-    map[r.accountId] = (map[r.accountId] || 0) + sign * Number(r.total);
-  }
-
-  // переводы: с одного счёта списывается, на другой зачисляется (в статистику не входят)
-  const out = await Transfer.findAll({
-    where: { userId },
-    attributes: ["fromAccountId", [fn("SUM", col("fromAmount")), "total"]],
-    group: ["fromAccountId"],
-    raw: true,
-  });
-  for (const r of out) map[r.fromAccountId] = (map[r.fromAccountId] || 0) - Number(r.total);
-  const inc = await Transfer.findAll({
-    where: { userId },
-    attributes: ["toAccountId", [fn("SUM", col("toAmount")), "total"]],
-    group: ["toAccountId"],
-    raw: true,
-  });
-  for (const r of inc) map[r.toAccountId] = (map[r.toAccountId] || 0) + Number(r.total);
-  return map;
-}
+// (переводы: с одного счёта списывается, на другой зачисляется)
+const balances = (userId) => movements(models, userId);
 
 const serialize = (a, movement = 0) => ({
   id: a.id,
@@ -64,7 +39,7 @@ function parse(body, { partial = false } = {}) {
     out.name = name;
   }
   if (!partial || body.type !== undefined) {
-    if (!TYPES.includes(body.type)) return { error: "Тип счёта: cash, card или savings" };
+    if (!TYPES.includes(body.type)) return { error: "Выберите наличные, карту или кредитную карту." };
     out.type = body.type;
   }
   if (!partial) {
@@ -84,6 +59,7 @@ function parse(body, { partial = false } = {}) {
 router.get("/", async (req, res) => {
   try {
     await getDefaultAccount(models, req.user.id); // у каждого пользователя есть хотя бы один счёт
+    await settleDeposits(req.user.id);
     const [accounts, mov] = await Promise.all([
       Account.findAll({ where: { userId: req.user.id }, order: [["id", "ASC"]] }),
       balances(req.user.id),
@@ -98,6 +74,7 @@ router.get("/", async (req, res) => {
 router.get("/summary", async (req, res) => {
   try {
     await getDefaultAccount(models, req.user.id);
+    await settleDeposits(req.user.id);
     const [user, accounts, mov] = await Promise.all([
       models.User.findByPk(req.user.id, { attributes: ["baseCurrency"] }),
       Account.findAll({ where: { userId: req.user.id }, order: [["id", "ASC"]] }),
@@ -133,6 +110,9 @@ router.post("/", async (req, res) => {
   try {
     const parsed = parse(req.body);
     if (parsed.error) return res.status(400).json({ error: parsed.error });
+    if (parsed.value.type !== "credit" && parsed.value.initialBalance < 0) {
+      return res.status(400).json({ error: NEGATIVE_INITIAL_ERROR });
+    }
     const account = await Account.create({ userId: req.user.id, ...parsed.value });
     res.status(201).json(serialize(account));
   } catch (err) {
@@ -146,9 +126,30 @@ router.put("/:id", async (req, res) => {
     if (!account) return res.status(404).json({ error: "Счёт не найден" });
     const parsed = parse(req.body, { partial: true });
     if (parsed.error) return res.status(400).json({ error: parsed.error });
-    await account.update(parsed.value);
     const mov = await balances(req.user.id);
-    res.json(serialize(account, mov[account.id] || 0));
+    const movement = mov[account.id] || 0;
+    const initialBalance = Number(account.initialBalance);
+    const type = parsed.value.type ?? account.type;
+    const newInitial = parsed.value.initialBalance ?? initialBalance;
+    const newBalance = round2(newInitial + movement);
+    if (account.type !== "credit" && type === "credit" && round2(initialBalance + movement) < 0) {
+      return res.status(400).json({ error: "Выбрать кредитную карту можно, когда текущий баланс не ниже нуля." });
+    }
+    if (type !== "credit") {
+      if (account.type === "credit" && newBalance < 0) {
+        return res.status(400).json({ error: "Погасите отрицательный баланс перед сменой типа счёта." });
+      }
+      if (newInitial < 0 && (newInitial !== initialBalance || account.type === "credit")) {
+        return res.status(400).json({ error: NEGATIVE_INITIAL_ERROR });
+      }
+      if (newInitial < initialBalance && newBalance < 0) {
+        return res
+          .status(400)
+          .json({ error: "Недостаточно средств. Для этого счёта нельзя уходить в минус." });
+      }
+    }
+    await account.update(parsed.value);
+    res.json(serialize(account, movement));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -167,6 +168,12 @@ router.post("/:id/adjust", async (req, res) => {
     const mov = await balances(req.user.id);
     const current = round2(Number(account.initialBalance) + (mov[account.id] || 0));
     const diff = round2(target - current);
+    if (diff < 0) {
+      const deltas = {};
+      addDelta(deltas, account.id, diff);
+      const overdraftError = await checkOverdraft(models, req.user.id, deltas);
+      if (overdraftError) return res.status(400).json({ error: overdraftError });
+    }
     if (diff !== 0) {
       await Transaction.create({
         userId: req.user.id,
@@ -176,6 +183,7 @@ router.post("/:id/adjust", async (req, res) => {
         amount: Math.abs(diff),
         category: "Корректировка баланса",
         description: "Корректировка баланса",
+        source: "adjustment",
         date: today(),
       });
     }
@@ -208,7 +216,22 @@ router.delete("/:id", async (req, res) => {
         error: `На счёте есть операции (${used}). Сначала перенесите или удалите их`,
       });
     }
-    await account.destroy();
+    const problem = await sequelize.transaction(async (transaction) => {
+      const { id: userId } = req.user;
+      const locked = await Account.findOne({
+        where: { id: account.id, userId }, transaction, lock: transaction.LOCK.UPDATE,
+      });
+      if (!locked) return "Счёт уже удалён.";
+      const linked = await DepositOperation.findOne({ where: { accountId: locked.id }, transaction });
+      if (linked) return "На счёте есть операции по вкладам.";
+      const payout = await Deposit.findOne({
+        where: { userId, status: "active", payoutAccountId: locked.id }, transaction,
+      });
+      if (payout) return "Сначала укажите другой счёт для выплаты по вкладу.";
+
+      await locked.destroy({ transaction });
+    });
+    if (problem) return res.status(409).json({ error: problem });
     res.json({ message: "Счёт удалён" });
   } catch (err) {
     res.status(500).json({ error: err.message });

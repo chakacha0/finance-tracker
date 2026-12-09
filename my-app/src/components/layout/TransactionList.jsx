@@ -14,13 +14,13 @@ import UndoToast from "./UndoToast";
 import Notice from "./Notice";
 import useDebounce from "../../hooks/useDebounce";
 import TransactionForm from "./TransactionForm";
-import { useMoney, formatMoney } from "../../lib/currency";
+import { useCurrency, formatMoney } from "../../lib/currency";
 
 export default function TransactionList() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("date-desc");
   const [deleted, setDeleted] = useState(null);
@@ -86,57 +86,40 @@ export default function TransactionList() {
   }, []);
 
   useEffect(() => {
-    fetchAccountsSummary()
-      .then((s) => setTotalBalance(s.total))
+    const controller = new AbortController();
+    fetchAccountsSummary(controller.signal)
+      .then((s) => {
+        if (!controller.signal.aborted) setTotalBalance(s.total);
+      })
       .catch(() => {});
+    return () => controller.abort();
   }, [items]); // пересчитывается при любом изменении списка операций
 
-  const editing = items.find((t) => t.id === editingId) || null;
-
   const handleSave = async (data) => {
-    if (editing === null) {
-      const tempId = Date.now();
-      setItems((prev) => [{ ...data, id: tempId, pending: true }, ...prev]);
-      try {
-        const saved = await addTransaction(data);
-        setItems((prev) => prev.map((t) => (t.id === tempId ? saved : t)));
-      } catch (err) {
-        setItems((prev) => prev.filter((t) => t.id !== tempId));
-        showNotice(`Не удалось добавить: ${err.message}`);
-      }
+    if (editing) {
+      const saved = await updateTransaction(editing.id, data);
+      setItems((prev) => prev.map((t) => t.id === saved.id ? saved : t));
+      setEditing((current) => current === editing ? null : current);
     } else {
-      const id = editingId;
-      const previous = editing;
-      setEditingId(null);
-      setItems((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, ...data, pending: true } : t)),
-      );
-      try {
-        const saved = await updateTransaction(id, data);
-        setItems((prev) => prev.map((t) => (t.id === id ? saved : t)));
-      } catch (err) {
-        setItems((prev) => prev.map((t) => (t.id === id ? previous : t)));
-        showNotice(`Не удалось сохранить изменения: ${err.message}`);
-      }
+      const saved = await addTransaction(data);
+      setItems((prev) => [saved, ...prev]);
     }
   };
 
-  const startEdit = (t) => setEditingId(t.id);
+  const startEdit = (t) => setEditing(t);
 
   const handleDelete = async (id) => {
     const index = items.findIndex((t) => t.id === id);
     const item = items[index];
-    setItems((prev) => prev.filter((t) => t.id !== id));
-    if (editingId === id) setEditingId(null);
+    if (!item || item.readOnly || item.pending) return;
+    setItems((prev) => prev.map((t) => t.id === id ? { ...t, pending: true } : t));
+    if (editing?.id === id) setEditing(null);
     try {
       await deleteTransaction(id);
+      setItems((prev) => prev.filter((t) => t.id !== id));
       setDeleted({ item, index });
     } catch (err) {
-      setItems((prev) => {
-        const next = [...prev];
-        next.splice(Math.min(index, next.length), 0, item);
-        return next;
-      });
+      setItems((prev) => prev.map((t) => t.id === id ? { ...t, pending: false } : t));
       showNotice(`Не удалось удалить: ${err.message}`);
     }
   };
@@ -164,13 +147,16 @@ export default function TransactionList() {
     }
   };
 
-  const fmt = useMoney();
+  const baseCurrency = useCurrency();
 
   const visible = items
     .filter((t) => filter === "all" || t.type === filter)
     .sort((a, b) => {
       if (sort === "date-desc") return b.date.localeCompare(a.date);
-      if (sort === "date-asc") return a.date.localeCompare(b.date);
+      if (sort === "date-asc") {
+        if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
+        return a.date.localeCompare(b.date);
+      }
       if (sort === "amount-desc") return b.amount - a.amount;
       return a.amount - b.amount;
     });
@@ -201,15 +187,16 @@ export default function TransactionList() {
 
   return (
     <div className="tx">
-      <TransactionStats items={items} categories={categories} totalBalance={totalBalance}/>
+      <TransactionStats items={items} totalBalance={totalBalance} />
 
       <div className="tx-layout">
         <TransactionForm
+          key={editing?.id ?? "new"}
           editing={editing}
           categories={categories}
           accounts={accounts}
           onSubmit={handleSave}
-          onCancel={() => setEditingId(null)}
+          onCancel={() => setEditing(null)}
         />
 
         <section className="tx-main">
@@ -232,6 +219,7 @@ export default function TransactionList() {
                 ["all", "Все"],
                 ["income", "Доходы"],
                 ["expense", "Расходы"],
+                ["deposit", "Вклады"],
               ].map(([value, label]) => (
                 <button
                   key={value}
@@ -254,49 +242,60 @@ export default function TransactionList() {
             <p className="tx-empty">
               {debouncedSearch
                 ? `По запросу «${debouncedSearch}» ничего не найдено.`
-                : "Ничего нет. Добавьте операцию в форме слева."}
+                : "Ничего нет. Добавьте операцию через форму."}
             </p>
           ) : (
             <ul className="tx-list">
-              {visible.map((t) => (
-                <li
-                  key={t.id}
-                  className={`${editingId === t.id ? "editing" : ""} ${t.pending ? "pending" : ""}`}
-                >
-                  <div className={`tx-dot ${t.type}`}>
-                    {(t.category || t.description || "?")[0]}
-                  </div>
-                  <div className="tx-info">
-                    <b>{t.description || t.category || "Без названия"}</b>
-                    <small>
-                      {t.category || "Без категории"} ·{" "}
-                      {new Date(t.date).toLocaleDateString("ru-RU")}
-                      {accounts.find((a) => a.id === t.accountId) &&
-                        ` · ${accounts.find((a) => a.id === t.accountId).name}`}
-                    </small>
-                  </div>
-                  <div className={`tx-sum ${t.type}`}>
-                    {t.type === "income" ? "+" : "−"}
-                    {formatMoney(t.amount, t.currency || user.baseCurrency)}
-                  </div>
-                  <button
-                    className="tx-icon"
-                    onClick={() => startEdit(t)}
-                    disabled={t.pending}
-                    title="Редактировать"
+              {visible.map((t) => {
+                const isDeposit = t.type === "deposit";
+                const readOnly = t.readOnly || isDeposit;
+                const outgoing = isDeposit ? t.direction === "out" : t.type === "expense";
+                const tone = outgoing ? "expense" : "income";
+                const account = accounts.find((a) => a.id === t.accountId);
+
+                return (
+                  <li
+                    key={t.id}
+                    className={`${readOnly ? "tx-readonly" : ""} ${editing?.id === t.id ? "editing" : ""} ${t.pending ? "pending" : ""}`}
                   >
-                    ✎
-                  </button>
-                  <button
-                    className="tx-icon del"
-                    onClick={() => handleDelete(t.id)}
-                    disabled={t.pending}
-                    title="Удалить"
-                  >
-                    ✕
-                  </button>
-                </li>
-              ))}
+                    <div className={`tx-dot ${tone}`}>
+                      {(t.category || t.description || "?")[0]}
+                    </div>
+                    <div className="tx-info">
+                      <b>{t.description || t.category || "Без названия"}</b>
+                      <small>
+                        {t.category || "Без категории"} ·{" "}
+                        {t.date ? new Date(t.date).toLocaleDateString("ru-RU", { timeZone: "UTC" }) : "Без даты"}
+                        {account && ` · ${account.name}`}
+                      </small>
+                    </div>
+                    <div className={`tx-sum ${tone}`}>
+                      {outgoing ? "−" : "+"}
+                      {formatMoney(t.amount, t.currency || baseCurrency)}
+                    </div>
+                    {!readOnly && (
+                      <>
+                        <button
+                          className="tx-icon"
+                          onClick={() => startEdit(t)}
+                          disabled={t.pending || editing?.id === t.id}
+                          title="Редактировать"
+                        >
+                          ✎
+                        </button>
+                        <button
+                          className="tx-icon del"
+                          onClick={() => handleDelete(t.id)}
+                          disabled={t.pending}
+                          title="Удалить"
+                        >
+                          ✕
+                        </button>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

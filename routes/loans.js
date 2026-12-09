@@ -2,6 +2,7 @@ const express = require("express");
 const models = require("../models");
 const { sequelize, Loan, LoanPayment, Transaction, Category } = models;
 const { pickAccount, AccountError } = require("../utils/pickAccount");
+const { checkOverdraft, addDelta } = require("../utils/overdraft");
 const { CURRENCIES } = require("../utils/currencies");
 const rateService = require("../utils/rateService");
 const authMiddleware = require("../middleware/auth");
@@ -22,6 +23,7 @@ const toState = (loan) => ({
   balance: Number(loan.balance),
   annualRate: Number(loan.annualRate),
   remainingMonths: loan.remainingMonths,
+  annuityAmount: loan.annuityAmount == null ? null : Number(loan.annuityAmount),
   paymentType: loan.paymentType,
   nextDueDate: loan.nextDueDate,
   paymentDay: loan.paymentDay,
@@ -84,7 +86,7 @@ function parseLoanInput(body, { needName = true } = {}) {
     return { error: "Название от 1 до 60 символов" };
   }
   const principal = Number(body.principal);
-  if (!Number.isFinite(principal) || principal <= 0 || principal > 1e9) {
+  if (!Number.isFinite(principal) || math.round2(principal) < 0.01 || principal > 1e9) {
     return { error: "Сумма кредита должна быть больше нуля" };
   }
   const annualRate = Number(body.annualRate);
@@ -119,7 +121,7 @@ function parseLoanInput(body, { needName = true } = {}) {
       name,
       currency,
       principal: math.round2(principal),
-      annualRate,
+      annualRate: Math.round(annualRate * 1000) / 1000,
       termMonths,
       paymentType,
       paymentDay,
@@ -131,11 +133,17 @@ function parseLoanInput(body, { needName = true } = {}) {
 
 // Операция-расход «Кредиты → <название>» для внесённого платежа
 async function createExpense(userId, loan, account, amount, description, t) {
+  const deltas = {};
+  addDelta(deltas, account.id, -Number(amount));
+  const overdraftError = await checkOverdraft(models, userId, deltas, t);
+  if (overdraftError) throw new AccountError(overdraftError);
+
   const sub = await ensureSubcategory(Category, userId, LOANS_CATEGORY, loan.name, t);
   await Transaction.create(
     {
       userId,
       type: "expense",
+      source: "loan",
       amount,
       category: loan.name,
       categoryId: sub.id,
@@ -253,6 +261,9 @@ router.post("/", async (req, res) => {
       ...v,
       balance: v.principal,
       remainingMonths: v.termMonths,
+      annuityAmount: v.paymentType === "annuity"
+        ? math.annuityPayment(v.principal, math.monthlyRate(v.annualRate), v.termMonths)
+        : null,
       nextDueDate: math.firstPaymentDate(v.startDate, v.paymentDay),
       status: "active",
     });
@@ -294,7 +305,8 @@ router.post("/:id/pay", async (req, res) => {
       if (!loan) return { status: 404, error: "Кредит не найден" };
       if (loan.status === "closed") return { status: 400, error: "Кредит уже погашен" };
 
-      const row = math.buildSchedule(toState(loan))[0];
+      const state = toState(loan);
+      const row = math.nextPayment(state);
       if (!row) return { status: 400, error: "Платить нечего" };
       const account = await pickAccount(models, req.user.id, loan.currency, req.body.accountId, t);
 
@@ -320,6 +332,7 @@ router.post("/:id/pay", async (req, res) => {
           : {
               balance,
               remainingMonths: remaining,
+              annuityAmount: math.fixedParams(state).payment ?? null,
               nextDueDate: math.addMonths(loan.nextDueDate, 1, loan.paymentDay),
             },
         { transaction: t },
@@ -386,7 +399,7 @@ router.post("/:id/extra", async (req, res) => {
       await loan.update(
         closed
           ? { balance: 0, remainingMonths: 0, nextDueDate: null, status: "closed" }
-          : { balance: next.balance, remainingMonths: next.remainingMonths },
+          : next,
         { transaction: t },
       );
       await createExpense(

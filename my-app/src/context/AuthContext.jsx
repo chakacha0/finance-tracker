@@ -54,12 +54,6 @@ export function AuthProvider({ children }) {
     setUser(profile);
   };
 
-  // сервер после регистрации токены не отдаёт, поэтому сразу входим
-  const register = async (email, password) => {
-    await registerUser(email, password);
-    await login(email, password);
-  };
-
   const logout = async () => {
     await logoutUser();
     setUser(null);
@@ -78,7 +72,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, removeAccount, changeCurrency }}
+      value={{ user, loading, login, register: registerUser, logout, removeAccount, changeCurrency }}
     >
       {children}
     </AuthContext.Provider>

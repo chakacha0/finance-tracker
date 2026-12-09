@@ -13,6 +13,9 @@ module.exports = (sequelize, DataTypes) => {
   User.init(
     {
       email: DataTypes.STRING,
+      emailVerifiedAt: DataTypes.DATE,
+      emailVerificationHash: DataTypes.STRING(64),
+      emailVerificationExpiresAt: DataTypes.DATE,
       passwordHash: DataTypes.STRING,
       refreshToken: DataTypes.STRING,
       baseCurrency: {

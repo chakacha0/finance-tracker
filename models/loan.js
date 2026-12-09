@@ -30,6 +30,7 @@ module.exports = (sequelize, DataTypes) => {
       // текущее состояние
       balance: { type: DataTypes.DECIMAL(12, 2), allowNull: false },
       remainingMonths: { type: DataTypes.INTEGER, allowNull: false },
+      annuityAmount: { type: DataTypes.DECIMAL(12, 2), allowNull: true },
       nextDueDate: { type: DataTypes.DATEONLY, allowNull: true }, // null у закрытого
       status: {
         type: DataTypes.STRING(10), // active | closed

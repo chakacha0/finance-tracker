@@ -1,4 +1,69 @@
+:root {
+  color-scheme: light;
+  --bg: #e6daf7;
+  --card: #f5eefd;
+  --surface: #fff;
+  --panel: #3a1d73;
+  --violet: #6d3fc0;
+  --link: #6d3fc0;
+  --heading: #3a1d73;
+  --accent-ink: #3a1d73;
+  --lilac: #cdb6f2;
+  --lime: #c3e063;
+  --pink: #f3b6c6;
+  --text: #2a1650;
+  --muted: #7d68a8;
+  --negative: #c0415b;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #191223;
+  --card: #281e38;
+  --surface: #38294b;
+  --panel: #34204e;
+  --violet: #764bc0;
+  --link: #d3b9ff;
+  --heading: #f0e5ff;
+  --lilac: #c2a8eb;
+  --lime: #bfd86e;
+  --pink: #e8a4ba;
+  --text: #ece1f7;
+  --muted: #c2b1d6;
+  --negative: #ff9cb7;
+  --positive: #bfd86e;
+}
+
 body {
   margin: 0;
   padding: 0;
+  background: var(--bg);
+}
+
+.theme-toggle {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.theme-toggle:hover { background: var(--surface); }
+.theme-toggle:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+
+:root[data-theme="dark"] :is(.acc-actions button, .adm-btn-ghost, .btn-ghost):hover {
+  color: var(--accent-ink);
+}
+
+@media (max-width: 600px) {
+  :is(.app-main, .auth-page) :is(input:not([type="checkbox"]), select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
 }

@@ -2,6 +2,7 @@ const express = require("express");
 const { Op, fn, col, where: sqWhere } = require("sequelize");
 const { Category } = require("../models");
 const authMiddleware = require("../middleware/auth");
+const { isSystemCategoryName } = require("../utils/systemCategories");
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -70,7 +71,12 @@ router.get("/", async (req, res) => {
         ["id", "ASC"],
       ],
     });
-    res.json(list.map(serialize));
+    const names = new Map(list.map((category) => [category.id, category.name]));
+    res.json(list.map((category) => ({
+      ...serialize(category),
+      manualAllowed: !isSystemCategoryName(category.name) &&
+        !isSystemCategoryName(names.get(category.parentId)),
+    })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Внутренняя ошибка сервера" });

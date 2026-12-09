@@ -1,6 +1,7 @@
 /* форма */
 .tx-form {
-  background: var(--violet-dark);
+  min-width: 0;
+  background: var(--panel);
   color: #f1e9ff;
   border-radius: 28px;
   padding: 24px;
@@ -62,7 +63,7 @@
 }
 .tx-switch button.on.income {
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -70,13 +71,15 @@
   color: #ffb3c6;
   font-size: 14px;
 }
+.tx-hint { color: var(--muted); }
+.tx-hint a { color: var(--link); font-weight: 600; }
 
 .tx-btn {
   padding: 13px;
   border: 0;
   border-radius: 999px;
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -90,8 +93,15 @@
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-@media (max-width: 860px) {
+@container (max-width: 820px) {
   .tx-form {
     position: static;
+    width: 100%;
+    max-width: 460px;
   }
+}
+
+@container (max-width: 460px) {
+  .tx-form { padding: 16px; gap: 10px; }
+  .tx-form :is(input, select) { padding: 10px 12px; }
 }

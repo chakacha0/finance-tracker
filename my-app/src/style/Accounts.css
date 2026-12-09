@@ -1,73 +1,67 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Onest:wght@400;500;600&display=swap");
 
 .acc {
-  --card: #f5eefd;
-  --violet: #6d3fc0;
-  --violet-dark: #3a1d73;
-  --lilac: #cdb6f2;
-  --lime: #c3e063;
-  --pink: #f3b6c6;
-  --text: #2a1650;
-  --muted: #7d68a8;
   font-family: "Onest", system-ui, sans-serif;
   font-size: 15px;
   color: var(--text);
-  padding: 24px clamp(20px, 4vw, 56px) 48px;
 }
 .acc * { box-sizing: border-box; }
 .acc-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-.acc-title { margin: 0; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 44px; color: var(--violet-dark); }
+.acc-title { margin: 0; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 44px; color: var(--heading); }
 .acc-muted { color: var(--muted); margin: 4px 0; font-size: 14px; }
-.acc-error { background: var(--pink); color: var(--violet-dark); padding: 10px 14px; border-radius: 14px; font-weight: 500; }
+.acc-error { background: var(--pink); color: var(--accent-ink); padding: 10px 14px; border-radius: 14px; font-weight: 500; }
 
 .acc-btn { padding: 10px 20px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; transition: background 0.15s; }
 .acc-btn:disabled { opacity: 0.55; cursor: default; }
 .acc-btn.violet { background: var(--violet); color: #fff; }
-.acc-btn.violet:hover { background: var(--violet-dark); }
-.acc-btn.lime { background: var(--lime); color: var(--violet-dark); }
-.acc-btn.ghost { background: #fff; color: var(--violet); }
-.acc-btn.danger { background: var(--pink); color: var(--violet-dark); }
+.acc-btn.violet:hover { background: var(--panel); }
+.acc-btn.lime { background: var(--lime); color: var(--accent-ink); }
+.acc-btn.ghost { background: var(--surface); color: var(--link); }
+.acc-btn.danger { background: var(--pink); color: var(--accent-ink); }
 
 .acc-form {
-  max-width: 480px; background: var(--violet-dark); color: #fff;
+  max-width: 480px; background: var(--panel); color: #fff;
   border-radius: 28px; padding: 24px; margin-bottom: 20px;
   display: flex; flex-direction: column; gap: 12px;
 }
 .acc-form h2 { margin: 0; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 22px; }
-.acc-form label, .acc-edit label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--lilac); flex: 1 1 0; min-width: 0; }
+.acc-form label, .acc-edit label, .acc-currency-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--lilac); flex: 1 1 0; min-width: 0; }
 .acc input, .acc select {
   min-width: 0; padding: 12px 14px; border: 0; border-radius: 14px;
-  background: #fff; color: var(--text); font: inherit; outline: none;
+  background: var(--surface); color: var(--text); font: inherit; outline: none;
 }
 .acc-edit input, .acc-edit select { border: 1px solid var(--lilac); }
 .acc input:focus, .acc select:focus { box-shadow: 0 0 0 3px var(--lilac); }
 .acc-row { display: flex; gap: 10px; flex-wrap: wrap; }
 
-.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.acc-card { background: var(--card); border-radius: 26px; padding: 22px; border-top: 6px solid var(--lilac); }
+.acc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(240px, calc((100% - 28px) / 3))), 1fr));
+  gap: 14px;
+}
+.acc-card { min-width: 0; overflow-wrap: anywhere; background: var(--card); border-radius: 26px; padding: 20px; border-top: 6px solid var(--lilac); }
 .acc-card.cash { border-top-color: var(--lime); }
-.acc-card.savings { border-top-color: var(--pink); }
+.acc-card.credit { border-top-color: var(--pink); }
 .acc-kind { font-size: 13px; color: var(--muted); }
-.acc-name { margin: 4px 0 8px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 22px; color: var(--violet-dark); }
-.acc-balance { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 28px; color: var(--violet-dark); margin-bottom: 12px; }
-.acc-balance.neg { color: #c0415b; }
+.acc-name { margin: 4px 0 8px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 22px; color: var(--heading); }
+.acc-balance { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 28px; color: var(--heading); margin-bottom: 12px; }
+.acc-balance.neg { color: var(--negative); }
 .acc-edit { display: flex; flex-direction: column; gap: 10px; }
 .acc-edit label { color: var(--muted); }
 .acc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .acc-actions button {
-  padding: 7px 14px; border: 0; border-radius: 999px; background: #fff;
-  color: var(--violet); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  padding: 7px 14px; border: 0; border-radius: 999px; background: var(--surface);
+  color: var(--link); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .acc-actions button:hover { background: var(--lilac); }
-.acc-actions .del { color: #c0415b; }
+.acc-actions .del { color: var(--negative); }
 
 @media (max-width: 800px) {
-  .acc { padding: 16px 16px 32px; }
   .acc-title { font-size: 32px; }
 }
 
 .acc-total {
-  background: var(--violet-dark);
+  background: var(--panel);
   color: #fff;
   border-radius: 24px;
   padding: 18px 24px;
@@ -89,7 +83,6 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  max-width: 600px;
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 2px solid var(--lilac);
@@ -99,19 +92,18 @@
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 24px;
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 .acc-group-head span { color: var(--muted); font-weight: 600; }
 
 /* переводы */
-.acc-transfers { margin-top: 12px; }
-.acc-transfers .acc-group-head { max-width: 600px; }
+.acc-transfers { max-width: 720px; margin-top: 12px; }
 .acc-transfers .acc-form { margin-top: 4px; }
 .acc-hint { margin: 0; font-size: 13px; color: var(--lilac); }
-.acc-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 600px; }
+.acc-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .acc-history li {
   display: grid;
-  grid-template-columns: 90px 1fr auto auto;
+  grid-template-columns: 90px minmax(0, 1fr) auto auto;
   gap: 8px 12px;
   align-items: center;
   background: var(--card);
@@ -119,9 +111,18 @@
   padding: 10px 14px;
 }
 .acc-history-date { color: var(--muted); font-size: 13px; }
+.acc-history-main { overflow-wrap: anywhere; }
 .acc-history-main small { display: block; color: var(--muted); }
-.acc-history-del { border: 0; background: transparent; color: #c0415b; cursor: pointer; font-size: 16px; }
+.acc-history-del { border: 0; background: transparent; color: var(--negative); cursor: pointer; font-size: 16px; }
 @media (max-width: 800px) {
-  .acc-history li { grid-template-columns: 1fr auto auto; }
+  .acc-history li { grid-template-columns: minmax(0, 1fr) auto auto; }
   .acc-history-date { grid-column: 1 / -1; }
 }
+
+@media (max-width: 520px) {
+  .acc-form, .acc-card { padding: 16px; }
+  .acc-row > :is(label, .acc-currency-field) { flex-basis: 145px; }
+  .acc-row > button { flex: 1 1 auto; }
+  .acc-history li { overflow-wrap: anywhere; }
+}
+.acc-type-hint { font-size: 12px; }

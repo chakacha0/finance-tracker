@@ -1,5 +1,7 @@
 const express = require("express");
-const { Transfer, Account } = require("../models");
+const models = require("../models");
+const { Transfer, Account } = models;
+const { withAccountDebit, addDelta } = require("../utils/overdraft");
 const authMiddleware = require("../middleware/auth");
 
 const router = express.Router();
@@ -66,7 +68,9 @@ router.post("/", async (req, res) => {
     if (!isDate(date)) return res.status(400).json({ error: "Некорректная дата" });
 
     const description = String(req.body.description ?? "").trim().slice(0, 255) || null;
-    const transfer = await Transfer.create({
+    const deltas = {};
+    addDelta(deltas, from.id, -fromAmount);
+    const { error, result: transfer } = await withAccountDebit(models, req.user.id, deltas, (transaction) => Transfer.create({
       userId: req.user.id,
       fromAccountId: from.id,
       toAccountId: to.id,
@@ -74,7 +78,8 @@ router.post("/", async (req, res) => {
       toAmount,
       date,
       description,
-    });
+    }, { transaction }));
+    if (error) return res.status(400).json({ error });
     res.status(201).json(serialize(transfer));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -83,10 +88,15 @@ router.post("/", async (req, res) => {
 
 router.delete("/:id", async (req, res) => {
   try {
-    const deleted = await Transfer.destroy({
+    const existing = await Transfer.findOne({
       where: { id: req.params.id, userId: req.user.id },
     });
-    if (!deleted) return res.status(404).json({ error: "Перевод не найден" });
+    if (!existing) return res.status(404).json({ error: "Перевод не найден" });
+
+    const deltas = {};
+    addDelta(deltas, existing.toAccountId, -Number(existing.toAmount));
+    const { error } = await withAccountDebit(models, req.user.id, deltas, (transaction) => existing.destroy({ transaction }));
+    if (error) return res.status(400).json({ error });
     res.json({ message: "Перевод удалён" });
   } catch (err) {
     res.status(500).json({ error: err.message });

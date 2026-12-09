@@ -2,8 +2,8 @@ import api from "./client";
 
 /* ---------- категории ---------- */
 
-export const fetchCategories = async () => {
-  const { data } = await api.get("/categories");
+export const fetchCategories = async (signal) => {
+  const { data } = await api.get("/categories", { signal });
   return data;
 };
 

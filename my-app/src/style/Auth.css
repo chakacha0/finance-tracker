@@ -3,15 +3,6 @@
 .auth-page,
 .profile-page,
 .auth-loading {
-  --bg: #e6daf7;
-  --card: #f5eefd;
-  --violet: #6d3fc0;
-  --violet-dark: #3a1d73;
-  --lilac: #cdb6f2;
-  --lime: #c3e063;
-  --pink: #f3b6c6;
-  --text: #2a1650;
-  --muted: #7d68a8;
   font-family: "Onest", system-ui, sans-serif;
   font-size: 15px;
   color: var(--text);
@@ -39,26 +30,26 @@
   border-radius: 50%;
   background: var(--lime);
   border: 4px solid var(--violet);
-  outline: 3px dotted var(--violet-dark);
+  outline: 3px dotted var(--accent-ink);
   outline-offset: -10px;
   display: grid;
   place-items: center;
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 30px;
-  color: var(--violet-dark);
+  color: var(--accent-ink);
 }
 .auth-brand-title {
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 44px;
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 
 .auth-card {
   width: 100%;
   max-width: 420px;
-  background: var(--violet-dark);
+  background: var(--panel);
   color: #fff;
   border-radius: 28px;
   padding: 32px;
@@ -83,7 +74,7 @@
   padding: 13px 16px;
   border: 0;
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   font-size: 15px;
@@ -98,7 +89,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -113,7 +104,7 @@
 
 .auth-error {
   background: var(--pink);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   padding: 10px 14px;
   border-radius: 14px;
   font-size: 14px;
@@ -129,14 +120,10 @@
   color: var(--muted);
 }
 
-/* ---------- личный кабинет ---------- */
-.profile-page {
-  padding: 24px clamp(20px, 4vw, 56px) 48px;
-}
 .profile-back {
   display: inline-block;
   margin-bottom: 12px;
-  color: var(--violet);
+  color: var(--link);
   font-weight: 600;
   text-decoration: none;
 }
@@ -146,7 +133,7 @@
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 44px;
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .profile-card {
@@ -159,14 +146,14 @@
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 20px;
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 .profile-avatar {
   width: 72px;
   height: 72px;
   border-radius: 24px;
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   display: grid;
   place-items: center;
   font-family: "Bricolage Grotesque", sans-serif;
@@ -175,7 +162,7 @@
   margin-bottom: 20px;
 }
 .profile-label { font-size: 13px; color: var(--muted); margin-top: 14px; }
-.profile-value { font-size: 18px; font-weight: 600; color: var(--violet-dark); word-break: break-all; }
+.profile-value { font-size: 18px; font-weight: 600; color: var(--heading); word-break: break-all; }
 
 .profile-actions { display: flex; flex-direction: column; gap: 12px; align-self: start; }
 .profile-actions button {
@@ -188,10 +175,10 @@
   transition: background 0.15s;
 }
 .btn-violet { background: var(--violet); color: #fff; }
-.btn-violet:hover { background: var(--violet-dark); }
-.btn-danger { background: var(--pink); color: var(--violet-dark); }
+.btn-violet:hover { background: var(--panel); }
+.btn-danger { background: var(--pink); color: var(--accent-ink); }
 .btn-danger:hover:not(:disabled) { background: #eea0b5; }
-.btn-ghost { background: #fff; color: var(--violet); }
+.btn-ghost { background: var(--surface); color: var(--link); }
 .btn-ghost:hover:not(:disabled) { background: var(--lilac); }
 .profile-actions button:disabled { opacity: 0.6; cursor: default; }
 .profile-confirm p { margin: 0 0 10px; color: var(--muted); }
@@ -199,12 +186,10 @@
 .profile-confirm-row button { flex: 1; }
 
 @media (max-width: 800px) {
-  .profile-page { padding: 24px 16px 32px; }
   .profile-grid { grid-template-columns: 1fr; }
   .auth-brand-title { font-size: 32px; }
 }
 
-/* ---------- вкладки личного кабинета ---------- */
 .profile-tabs {
   display: inline-flex;
   flex-wrap: wrap;
@@ -225,10 +210,9 @@
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
-.profile-tabs button:hover { color: var(--violet-dark); }
+.profile-tabs button:hover { color: var(--heading); }
 .profile-tabs button.active { background: var(--violet); color: #fff; }
 
-/* заглушка вкладки «Кредиты» */
 .profile-stub {
   background: var(--card);
   border-radius: 28px;
@@ -241,11 +225,10 @@
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 24px;
-  color: var(--violet-dark);
+  color: var(--heading);
 }
 .profile-stub p { margin: 0; }
 
-/* копилки внутри кабинета: убираем собственный фон, отступы и высоту страницы */
 .profile-page .pb {
   min-height: auto;
   padding: 0;
@@ -256,4 +239,14 @@
 @media (max-width: 800px) {
   .profile-tabs { display: flex; border-radius: 24px; }
   .profile-tabs button { flex: 1 1 auto; padding: 10px 14px; }
+}
+
+@media (max-width: 520px) {
+  .auth-card, .profile-card { padding: 18px; }
+  .auth-brand { gap: 10px; }
+  .auth-coin { width: 48px; height: 48px; flex-shrink: 0; }
+  .profile-title { font-size: clamp(28px, 8vw, 36px); }
+  .profile-card { overflow-wrap: anywhere; }
+  .profile-confirm-row { flex-wrap: wrap; }
+  .profile-confirm-row button { flex-basis: auto; }
 }

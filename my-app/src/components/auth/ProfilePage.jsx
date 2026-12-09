@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { CURRENCIES } from "../../lib/currency";
+import CurrencySelect from "../layout/CurrencySelect";
 import "../../style/Auth.css";
 
 // Страница «Личная информация»
@@ -19,11 +19,11 @@ export default function ProfilePage() {
     year: "numeric",
   });
 
-  const onCurrency = async (e) => {
+  const onCurrency = async (code) => {
     setCurrencyBusy(true);
     setError("");
     try {
-      await changeCurrency(e.target.value);
+      await changeCurrency(code);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -64,18 +64,7 @@ export default function ProfilePage() {
 
         <section className="profile-card">
           <h2>Основная валюта</h2>
-          <select
-            className="profile-select"
-            value={user.baseCurrency}
-            onChange={onCurrency}
-            disabled={currencyBusy}
-          >
-            {CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} — {c.name}
-              </option>
-            ))}
-          </select>
+          <CurrencySelect label="Основная валюта" value={user.baseCurrency} onChange={onCurrency} disabled={currencyBusy} />
           <p className="profile-hint">
             В этой валюте показываются суммы и статистика. Пока суммы не
             пересчитываются: меняется только подпись.

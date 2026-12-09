@@ -9,6 +9,9 @@ const loansRouter = require("./routes/loans");
 const accountsRouter = require("./routes/accounts");
 const ratesRouter = require("./routes/rates");
 const transfersRouter = require("./routes/transfers");
+const depositsRouter = require("./routes/deposits");
+const piggyBanksRouter = require("./routes/piggyBanks");
+const { router: reportsRouter, reportErrors } = require("./routes/reports");
 const http = require("http");
 const initSockets = require("./sockets");
 
@@ -39,9 +42,13 @@ app.use("/accounts", accountsRouter);
 app.use("/rates", ratesRouter);
 
 app.use("/transfers", transfersRouter);
+app.use("/deposits", depositsRouter);
+app.use("/piggybanks", piggyBanksRouter);
+app.use("/reports", reportsRouter, reportErrors);
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
+  if (res.headersSent) return next(err);
   res.status(500).json({ error: "Пупупу что-то не так с сервером" });
 });
 

@@ -1,16 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Onest:wght@400;500;600&display=swap");
 
 .app-shell {
-  --bg: #e6daf7;
-  --card: #f5eefd;
-  --violet: #6d3fc0;
-  --violet-dark: #3a1d73;
-  --lilac: #cdb6f2;
-  --lime: #c3e063;
-  --pink: #f3b6c6;
-  --text: #2a1650;
-  --muted: #7d68a8;
-
   display: flex;
   min-height: 100vh;
   background: var(--bg);
@@ -24,7 +14,6 @@
   box-sizing: border-box;
 }
 
-/* ---------- боковое меню ---------- */
 .app-side {
   position: sticky;
   top: 16px;
@@ -39,7 +28,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 24px 16px;
-  background: var(--violet-dark);
+  background: var(--panel);
   color: #fff;
 }
 .app-brand {
@@ -96,7 +85,6 @@
   color: #fff;
 }
 
-/* ---------- верхняя полоса: личная информация ---------- */
 .app-body {
   flex: 1;
   min-width: 0;
@@ -118,7 +106,7 @@
   padding: 5px 16px 5px 5px;
   background: var(--card);
   border-radius: 999px;
-  color: var(--violet-dark);
+  color: var(--heading);
   font-weight: 600;
   text-decoration: none;
   transition:
@@ -126,7 +114,7 @@
     box-shadow 0.15s;
 }
 a.app-user:hover {
-  background: #fff;
+  background: var(--surface);
 }
 a.app-user.active {
   box-shadow: 0 0 0 2px var(--violet);
@@ -137,6 +125,7 @@ a.app-user.active {
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--lime);
+  color: var(--accent-ink);
   display: grid;
   place-items: center;
   font-family: "Bricolage Grotesque", sans-serif;
@@ -159,34 +148,169 @@ a.app-user.active {
   transition: background 0.15s;
 }
 .app-logout:hover {
-  background: var(--violet-dark);
+  background: var(--panel);
 }
 
 .app-main {
   flex: 1;
   min-width: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: clamp(20px, 3vw, 32px) clamp(16px, 3vw, 28px) 40px;
+}
+
+.app-main :is(.acc-error, .cat-error, .pb-error, .cr-error, .adm-error, .auth-error, .tx-error) {
+  width: fit-content;
+  max-width: min(100%, 560px);
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 800px) {
-  .app-shell {
-    flex-direction: column;
-  }
-  .app-side {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 12px 12px 0;
-    padding: 16px;
-    border-radius: 24px;
-  }
-  .app-brand {
-    margin-bottom: 4px;
-  }
-  .app-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .app-shell { min-height: 100dvh; }
+  .app-side,
+  .app-top > :is(.app-user, .app-logout) {
+    display: none;
   }
   .app-top {
-    padding: 16px 16px 0;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--surface);
+  }
+  .app-mobile-brand {
+    display: block;
+  }
+  .app-main {
+    padding: 16px 14px calc(88px + env(safe-area-inset-bottom));
   }
 }
+
+.app-mobile-brand {
+  color: var(--heading);
+  font: 800 24px/1.1 "Bricolage Grotesque", system-ui, sans-serif;
+  text-decoration: none;
+}
+
+@media (width > 800px) {
+  .app-mobile-brand,
+  .mobile-menu-area,
+  .mobile-menu {
+    display: none;
+  }
+}
+
+.mobile-menu-area {
+  --menu-button-size: 56px;
+  position: fixed;
+  inset: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  z-index: 9;
+  pointer-events: none;
+}
+
+.mobile-menu-trigger {
+  position: absolute;
+  left: calc((100% - var(--menu-button-size)) * var(--menu-x));
+  top: calc((100% - var(--menu-button-size)) * var(--menu-y));
+  display: grid;
+  place-items: center;
+  width: var(--menu-button-size);
+  height: var(--menu-button-size);
+  padding: 0;
+  border: 2px solid var(--lilac);
+  border-radius: 50%;
+  background: var(--panel);
+  color: #fff;
+  box-shadow: 0 6px 20px rgb(34 14 67 / 30%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.mobile-menu-trigger[data-dragging="true"] { cursor: grabbing; }
+.mobile-menu-icon {
+  width: 22px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 -7px currentColor, 0 7px currentColor;
+  pointer-events: none;
+}
+.mobile-menu-trigger:focus-visible,
+.mobile-menu :is(a, button):focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+html:has(.mobile-menu[open]) { overflow: hidden; }
+.mobile-menu {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 24px), 420px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: 0 auto;
+  padding: 0;
+  border: 1px solid var(--lilac);
+  border-radius: 26px;
+  background: var(--card);
+  color: var(--text);
+  overscroll-behavior: contain;
+  box-shadow: 0 16px 48px rgb(26 11 47 / 35%);
+}
+.mobile-menu::backdrop {
+  background: rgb(26 11 47 / 52%);
+  backdrop-filter: blur(3px);
+}
+.mobile-menu-panel { padding: 16px; }
+.mobile-menu-heading,
+.mobile-menu-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mobile-menu-heading h2 {
+  margin: 0 0 0 8px;
+  color: var(--heading);
+  font: 800 25px/1.1 "Bricolage Grotesque", system-ui, sans-serif;
+}
+.mobile-menu-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--heading);
+  font: 26px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.mobile-menu-links {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 14px;
+}
+.mobile-menu-links a {
+  padding: 12px 14px;
+  border-radius: 14px;
+  color: var(--heading);
+  font-weight: 600;
+  text-decoration: none;
+}
+.mobile-menu-links a:hover { background: var(--surface); }
+.mobile-menu-links a.active {
+  background: var(--violet);
+  color: #fff;
+}
+.mobile-menu-account {
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.mobile-menu-account button { flex-shrink: 0; min-height: 44px; }

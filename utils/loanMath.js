@@ -29,8 +29,12 @@ const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400
 
 function annuityPayment(balance, rate, months) {
   if (months <= 0) return round2(balance);
-  if (rate === 0) return round2(balance / months);
-  return round2((balance * rate) / (1 - Math.pow(1 + rate, -months)));
+  if (balance <= 0) return 0;
+  const payment = rate === 0
+    ? balance / months
+    : (balance * rate) / -Math.expm1(-months * Math.log1p(rate));
+  // A rounded payment must still repay at least one cent of principal.
+  return Math.max(round2(payment), round2(round2(balance * rate) + 0.01));
 }
 
 // «Зафиксированные» параметры текущего состояния кредита:
@@ -39,7 +43,7 @@ function fixedParams(state) {
   const rate = monthlyRate(state.annualRate);
   const { balance, remainingMonths, paymentType } = state;
   return paymentType === "annuity"
-    ? { payment: annuityPayment(balance, rate, remainingMonths) }
+    ? { payment: state.annuityAmount ?? annuityPayment(balance, rate, remainingMonths) }
     : { principalPart: round2(balance / remainingMonths) };
 }
 
@@ -61,7 +65,7 @@ function buildSchedule(state, { extraMonthly = 0, fixed } = {}) {
     const planned =
       state.paymentType === "annuity" ? fx.payment - interest : fx.principalPart;
     // последний платёж (по сроку или когда долг уже меньше платежа) закрывает остаток
-    const isLast = rows.length + 1 >= state.remainingMonths && !extraMonthly && !fixed;
+    const isLast = rows.length + 1 >= state.remainingMonths && !fixed;
     let principal = isLast ? balance : round2(planned + extraMonthly);
     if (principal <= 0) break; // платёж не покрывает проценты — график не сойдётся
     principal = Math.min(principal, balance);
@@ -95,17 +99,25 @@ function nextPayment(state) {
 /**
  * Досрочное погашение: amount целиком уменьшает основной долг.
  * mode: "shorten" — платёж прежний, срок короче; "reduce" — срок прежний, платёж меньше.
- * Возвращает новое состояние { balance, remainingMonths }.
+ * Возвращает остаток, срок и зафиксированный аннуитетный платёж.
  */
 function applyExtra(state, amount, mode) {
   const balance = round2(state.balance - amount);
-  if (balance <= 0) return { balance: 0, remainingMonths: 0 };
-  if (mode === "reduce") return { balance, remainingMonths: state.remainingMonths };
+  if (balance <= 0) return { balance: 0, remainingMonths: 0, annuityAmount: null };
+  if (mode === "reduce") return {
+    balance, remainingMonths: state.remainingMonths,
+    annuityAmount: state.paymentType === "annuity"
+      ? annuityPayment(balance, monthlyRate(state.annualRate), state.remainingMonths)
+      : null,
+  };
 
   // shorten: держим прежние параметры платежа и смотрим, за сколько закроется
   const fixed = fixedParams(state);
   const rows = buildSchedule({ ...state, balance }, { fixed });
-  return { balance, remainingMonths: rows.length || 1 };
+  return {
+    balance, remainingMonths: Math.min(state.remainingMonths, rows.length || 1),
+    annuityAmount: fixed.payment ?? null,
+  };
 }
 
 /**
@@ -119,7 +131,7 @@ function simulate(state, { oneTime = 0, extraMonthly = 0, mode = "shorten" } = {
   if (oneTime > 0) {
     const next = applyExtra(state, Math.min(oneTime, state.balance), mode);
     scenarioState = { ...state, ...next };
-    if (mode === "shorten") fixed = fixedParams(state); // платёж остаётся прежним
+    if (mode === "shorten" && state.paymentType === "diff") fixed = fixedParams(state);
   }
   const rows =
     scenarioState.balance > 0

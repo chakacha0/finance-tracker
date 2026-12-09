@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { currencySymbol } from "../../lib/currency";
 import "../../style/TransactionForm.css";
@@ -21,54 +21,53 @@ export default function TransactionForm({
   onSubmit,
   onCancel,
 }) {
-  const [form, setForm] = useState(emptyForm());
+  const [form, setForm] = useState(() => editing ? {
+    accountId: editing.accountId ? String(editing.accountId) : "",
+    amount: String(editing.amount),
+    type: editing.type,
+    categoryId: editing.categoryId ? String(editing.categoryId) : "",
+    description: editing.description,
+    date: editing.date,
+  } : emptyForm());
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  // счёт по умолчанию — первый в списке
-  const defaultAccountId = accounts[0] ? String(accounts[0].id) : "";
-
-  useEffect(() => {
-    setForm(
-      editing
-        ? {
-            accountId: editing.accountId ? String(editing.accountId) : defaultAccountId,
-            amount: String(editing.amount),
-            type: editing.type,
-            categoryId: editing.categoryId ? String(editing.categoryId) : "",
-            description: editing.description,
-            date: editing.date,
-          }
-        : emptyForm(defaultAccountId),
-    );
-    setError("");
-  }, [editing, defaultAccountId]);
-
-  const account = accounts.find((a) => String(a.id) === form.accountId);
+  const accountId = form.accountId || (accounts[0] ? String(accounts[0].id) : "");
+  const account = accounts.find((a) => String(a.id) === accountId);
 
   const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   // категории выбранного типа: основные + их подкатегории
-  const ofType = categories.filter((c) => c.type === form.type);
+  const ofType = categories.filter((c) => c.type === form.type && c.manualAllowed !== false);
   const parents = ofType.filter((c) => !c.parentId);
+  const chosen = ofType.find((c) => String(c.id) === form.categoryId);
+  const categoryUnavailable = Boolean(form.categoryId && !chosen);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     const amount = Number(String(form.amount).replace(",", "."));
-    if (!amount || amount <= 0) return setError("Введите сумму больше нуля");
-
-    const chosen = categories.find((c) => String(c.id) === form.categoryId);
-    onSubmit({
-      accountId: account ? account.id : null,
-      currency: account ? account.currency : undefined,
-      type: form.type,
-      description: form.description,
-      date: form.date,
-      amount,
-      categoryId: chosen ? chosen.id : null,
-      category: chosen ? chosen.name : "Без категории",
-    });
-    setForm(emptyForm(form.accountId)); // счёт запоминаем для следующей операции
+    if (!Number.isFinite(amount) || amount <= 0) return setError("Введите сумму больше нуля");
+    if (categoryUnavailable) return setError("Выберите доступную категорию.");
     setError("");
+    setBusy(true);
+    try {
+      await onSubmit({
+        accountId: account ? account.id : null,
+        currency: account ? account.currency : undefined,
+        type: form.type,
+        description: form.description,
+        date: form.date,
+        amount,
+        categoryId: chosen ? chosen.id : null,
+        category: chosen ? chosen.name : "Без категории",
+      });
+      setForm(emptyForm(accountId));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -82,6 +81,7 @@ export default function TransactionForm({
         ].map(([value, label]) => (
           <button
             type="button"
+            disabled={busy}
             key={value}
             className={form.type === value ? `on ${value}` : ""}
             // при смене типа сбрасываем категорию: у доходов и расходов они разные
@@ -94,7 +94,7 @@ export default function TransactionForm({
 
       <label>
         Счёт
-        <select name="accountId" value={form.accountId} onChange={onChange}>
+        <select name="accountId" value={accountId} onChange={onChange} disabled={busy}>
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} ({a.currency})
@@ -107,15 +107,19 @@ export default function TransactionForm({
         <input
           type="number"
           name="amount"
+          min="0.01"
+          step="0.01"
           placeholder="0.00"
           value={form.amount}
           onChange={onChange}
+          disabled={busy}
         />
       </label>
       <label>
         Категория
-        <select name="categoryId" value={form.categoryId} onChange={onChange}>
+        <select name="categoryId" value={form.categoryId} onChange={onChange} disabled={busy}>
           <option value="">Без категории</option>
+          {categoryUnavailable && <option value={form.categoryId} disabled>Выберите другую категорию</option>}
           {parents.map((p) => {
             const subs = ofType.filter((c) => c.parentId === p.id);
             return subs.length === 0 ? (
@@ -147,20 +151,21 @@ export default function TransactionForm({
           placeholder="На что потрачено"
           value={form.description}
           onChange={onChange}
+          disabled={busy}
         />
       </label>
       <label>
         Дата
-        <input name="date" type="date" value={form.date} onChange={onChange} />
+        <input name="date" type="date" value={form.date} onChange={onChange} disabled={busy} />
       </label>
 
-      {error && <p className="tx-error">{error}</p>}
+      {error && <p className="tx-error" role="alert">{error}</p>}
 
-      <button type="submit" className="tx-btn">
-        {editing ? "Сохранить" : "Добавить"}
+      <button type="submit" className="tx-btn" disabled={busy}>
+        {busy ? "Сохраняю…" : editing ? "Сохранить" : "Добавить"}
       </button>
       {editing && (
-        <button type="button" className="tx-btn ghost" onClick={onCancel}>
+        <button type="button" className="tx-btn ghost" onClick={onCancel} disabled={busy}>
           Отмена
         </button>
       )}

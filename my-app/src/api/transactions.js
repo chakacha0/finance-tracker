@@ -7,6 +7,7 @@ const normalize = (t) => ({
   amount: Number(t.amount),
   description: t.description ?? "",
   category: t.category ?? "",
+  date: typeof t.date === "string" ? t.date.slice(0, 10) : "",
 });
 
 const unwrapOne = (data) => normalize(data?.transaction ?? data);

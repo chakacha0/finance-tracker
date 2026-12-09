@@ -1,16 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Onest:wght@400;500;600&display=swap");
 
 .pb {
-  --bg: #e6daf7;
-  --card: #f5eefd;
-  --violet: #6d3fc0;
-  --violet-dark: #3a1d73;
-  --lilac: #cdb6f2;
-  --lime: #c3e063;
-  --pink: #f3b6c6;
-  --text: #2a1650;
-  --muted: #7d68a8;
-
   width: 100%;
   min-height: 100vh;
   box-sizing: border-box;
@@ -31,7 +21,7 @@
 .pb-sum {
   font-family: "Bricolage Grotesque", "Onest", sans-serif;
   font-weight: 800;
-  color: var(--violet-dark);
+  color: var(--heading);
   margin: 0;
 }
 .pb h2 {
@@ -69,7 +59,7 @@
 
 .pb-error {
   background: var(--pink);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   padding: 10px 16px;
   border-radius: 16px;
   margin-bottom: 16px;
@@ -88,7 +78,7 @@
   padding: 12px 16px;
   border: 0;
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   outline: none;
@@ -112,28 +102,28 @@
   transition: background 0.15s;
 }
 .pb button:hover {
-  background: var(--violet-dark);
+  background: var(--panel);
 }
 .pb .pb-back {
   background: var(--card);
-  color: var(--violet);
+  color: var(--link);
   padding: 8px 18px;
   margin-bottom: 16px;
 }
 .pb .pb-back:hover {
-  background: #fff;
+  background: var(--surface);
 }
 
 /* форма создания копилки на экране списка — тёмная панель */
 .pb > .pb-form {
-  background: var(--violet-dark);
+  background: var(--panel);
   padding: 16px;
   border-radius: 24px;
   margin: 0 0 20px;
 }
 .pb > .pb-form button {
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
 }
 .pb > .pb-form button:hover {
   background: #d3ec82;
@@ -160,7 +150,7 @@
     background 0.15s;
 }
 .pb-list li:hover {
-  background: #fff;
+  background: var(--surface);
   transform: translateY(-2px);
 }
 .pb-list li b {
@@ -170,7 +160,7 @@
 .pb-list li span {
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 700;
-  color: var(--violet);
+  color: var(--link);
 }
 .pb-list li.empty {
   cursor: default;
@@ -201,7 +191,7 @@
 }
 .pb-info {
   flex: 1;
-  min-width: 260px;
+  min-width: min(100%, 260px);
 }
 .pb-sum {
   font-size: 44px;
@@ -219,18 +209,18 @@
   padding: 4px 14px;
   border-radius: 999px;
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 .pb-info .pb-form {
-  background: var(--violet-dark);
+  background: var(--panel);
   padding: 12px;
   border-radius: 24px;
   margin: 18px 0 12px;
 }
 .pb-info .pb-form button {
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
 }
 .pb-info .pb-form button:hover {
   background: #d3ec82;
@@ -266,7 +256,7 @@
   gap: 10px;
   padding: 10px 14px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--surface);
   border-radius: 16px;
 }
 .pb-history li b {
@@ -281,10 +271,10 @@
   margin-bottom: 6px;
   border-radius: 14px;
   font-size: 14px;
-  background: #fff;
+  background: var(--surface);
 }
 .pb-events li.joined {
-  color: #5d7a0a;
+  color: var(--positive, #5d7a0a);
 }
 .pb-events li.left {
   color: var(--muted);
@@ -315,7 +305,7 @@
   padding: 6px 16px;
   border-radius: 999px;
   background: var(--lilac);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   font-family: "Bricolage Grotesque", sans-serif;
   font-weight: 800;
   font-size: 18px;
@@ -324,10 +314,10 @@
 .pb .pb-copy {
   padding: 7px 16px;
   background: var(--card);
-  color: var(--violet);
+  color: var(--link);
 }
 .pb .pb-copy:hover {
-  background: #fff;
+  background: var(--surface);
 }
 .pb-code-input {
   text-transform: uppercase;
@@ -356,7 +346,7 @@
     background 0.15s;
 }
 .pb-card:hover {
-  background: #fff;
+  background: var(--surface);
   transform: translateY(-3px);
 }
 .pb-card .pig {
@@ -370,7 +360,7 @@
   font-weight: 800;
   font-size: 20px;
   line-height: 1.15;
-  color: var(--violet-dark);
+  color: var(--heading);
   overflow-wrap: anywhere;
 }
 .pb-card-row {
@@ -390,7 +380,7 @@
   padding: 4px 14px;
   border-radius: 999px;
   background: var(--lime);
-  color: var(--violet-dark);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 .pb-empty {
@@ -414,7 +404,7 @@
   padding: 12px 14px;
   border: 0;
   border-radius: 16px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font: inherit;
   outline: none;
@@ -428,4 +418,18 @@
 }
 .pb-info .pb-deposit .pb-select {
   flex: 1 1 100%;
+}
+
+@media (max-width: 520px) {
+  .pb > .pb-form { flex-wrap: wrap; padding: 14px; }
+  .pb > .pb-form input:not(.pb-code-input) { flex: 1 1 130px; }
+  .pb > .pb-form button { flex: 1 1 auto; }
+  .pb-main { gap: 16px; }
+  .pb-main, .pb-cols > div { padding: 16px; }
+  .pb-info { flex-basis: 100%; }
+  .pb-info .pb-deposit input { flex-basis: 120px; }
+  .pb-info .pb-deposit button { flex: 1 1 auto; }
+  .pb-sum { font-size: 34px; }
+  .pb-history li { flex-wrap: wrap; }
+  .pb h2, .pb-main, .pb-cols > div { overflow-wrap: anywhere; }
 }

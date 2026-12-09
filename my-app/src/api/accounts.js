@@ -1,12 +1,12 @@
 import api from "./client";
 
-export const fetchAccounts = async () => {
-  const { data } = await api.get("/accounts");
+export const fetchAccounts = async (signal) => {
+  const { data } = await api.get("/accounts", { signal });
   return data;
 };
 
-export const fetchAccountsSummary = async () => {
-  const { data } = await api.get("/accounts/summary");
+export const fetchAccountsSummary = async (signal) => {
+  const { data } = await api.get("/accounts/summary", { signal });
   return data; // { baseCurrency, total, incomplete, accounts }
 };
 

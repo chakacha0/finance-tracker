@@ -1,7 +1,7 @@
 import api from "./client";
 
-export const fetchLoans = async () => {
-  const { data } = await api.get("/loans");
+export const fetchLoans = async (signal) => {
+  const { data } = await api.get("/loans", { signal });
   return data; // { loans, summary }
 };
 

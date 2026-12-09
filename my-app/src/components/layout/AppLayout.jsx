@@ -1,13 +1,18 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import MobileMenu from "./MobileMenu";
+import ThemeToggle from "./ThemeToggle";
 import "../../style/Layout.css";
 
 const USER_NAV = [
   { to: "/", label: "Операции", end: true },
+  { to: "/analytics", label: "Аналитика" },
+  { to: "/reports", label: "Отчётность" },
   { to: "/accounts", label: "Счета" },
   { to: "/categories", label: "Категории" },
   { to: "/piggy", label: "Копилки" },
   { to: "/credits", label: "Кредиты" },
+  { to: "/deposits", label: "Вклады" },
 ];
 
 const ADMIN_NAV = [
@@ -23,6 +28,7 @@ export default function AppLayout() {
 
   const isAdmin = user.role === "admin";
   const nav = isAdmin ? ADMIN_NAV : USER_NAV;
+  const home = nav[0].to;
 
   const chip = (
     <>
@@ -34,7 +40,7 @@ export default function AppLayout() {
   return (
     <div className="app-shell">
       <aside className="app-side">
-        <Link to={isAdmin ? "/admin/users" : "/"} className="app-brand">
+        <Link to={home} className="app-brand">
           <img src="/logo-mark.svg" alt="" />
           <span>Моя монетка</span>
         </Link>
@@ -51,7 +57,8 @@ export default function AppLayout() {
 
       <div className="app-body">
         <header className="app-top">
-          {/* сюда же позже можно добавить настройки */}
+          <Link to={home} className="app-mobile-brand">Моя монетка</Link>
+          <ThemeToggle />
           {isAdmin ? (
             <div className="app-user">{chip}</div>
           ) : (
@@ -68,6 +75,7 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <MobileMenu nav={nav} user={user} logout={logout} />
     </div>
   );
 }
